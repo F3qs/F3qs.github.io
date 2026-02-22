@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F3qs.dev :: Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root {
+  --p: #33ff33;       /* phosphor green */
+  --p2: #00cc22;      /* dim green */
+  --p3: #007711;      /* very dim */
+  --p4: #003308;      /* near-black green */
+  --amber: #ffcc00;   /* accent yellow */
+  --white: #ccffcc;   /* bright */
+  --bg: #020a03;
+  --glow: 0 0 6px #33ff33, 0 0 12px rgba(51,255,51,0.3);
+  --glow2: 0 0 3px #33ff33;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--p);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursor {
+  position: fixed;
+  width: 10px; height: 16px;
+  background: var(--p);
+  box-shadow: var(--glow);
+  z-index: 9999;
+  pointer-events: none;
+  transform: translate(-2px,-2px);
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink{50%{opacity:0;}}
+
+/* ── CRT OVERLAY ── */
+.crt-scanlines {
+  position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px
+  );
+}
+
+.crt-vignette {
+  position: fixed; inset: 0; z-index: 999; pointer-events: none;
+  background: radial-gradient(ellipse 100% 100% at 50% 50%,
+    transparent 40%, rgba(0,0,0,0.7) 100%
+  );
+}
+
+.crt-flicker {
+  position: fixed; inset: 0; z-index: 998; pointer-events: none;
+  animation: flicker 8s infinite linear;
+  background: rgba(51,255,51,0.012);
+}
+
+@keyframes flicker {
+  0%,100%{opacity:1} 88%{opacity:1} 89%{opacity:0.94} 90%{opacity:1} 
+  94%{opacity:1} 95%{opacity:0.96} 96%{opacity:1}
+}
+
+/* ── BOOT OVERLAY ── */
+#boot {
+  position: fixed; inset: 0; z-index: 5000;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start;
+  padding: 60px;
+  transition: opacity 0.8s ease;
+}
+
+#boot.hidden { opacity: 0; pointer-events: none; }
+
+.boot-line {
+  font-size: 13px;
+  color: var(--p);
+  text-shadow: var(--glow2);
+  margin-bottom: 4px;
+  opacity: 0;
+}
+
+.boot-line.show { opacity: 1; }
+.boot-line.dim  { color: var(--p2); }
+.boot-line.bright { color: var(--white); text-shadow: var(--glow); }
+.boot-line.amber  { color: var(--amber); }
+
+#boot-bar-wrap {
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--p2);
+  opacity: 0;
+}
+
+#boot-bar {
+  display: inline-block;
+  overflow: hidden;
+  width: 0;
+  white-space: nowrap;
+  color: var(--p);
+  text-shadow: var(--glow2);
+  transition: width 1.6s linear;
+}
+
+/* ── MAIN LAYOUT ── */
+#main { opacity: 0; transition: opacity 0.8s ease; }
+#main.show { opacity: 1; }
+
+/* ── TOP BAR ── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 500;
+  background: rgba(2,10,3,0.92);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid var(--p3);
+  padding: 8px 28px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px;
+}
+
+.topbar-left { color: var(--amber); text-shadow: 0 0 8px rgba(255,204,0,0.5); }
+.topbar-right { color: var(--p2); }
+.topbar-nav { display: flex; gap: 24px; }
+.topbar-nav a {
+  color: var(--p2); text-decoration: none; font-size: 11px;
+  letter-spacing: 1px; text-transform: uppercase;
+  transition: color 0.15s, text-shadow 0.15s;
+}
+.topbar-nav a:hover { color: var(--p); text-shadow: var(--glow2); }
+
+/* ── TERMINAL WINDOW ── */
+.term-wrap {
+  padding: 60px 0 0;
+  min-height: 100vh;
+}
+
+/* ── HERO ── */
+.hero {
+  padding: 40px 0 60px;
+  border-bottom: 1px solid var(--p3);
+}
+
+.hero-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 40px;
+  align-items: start;
+}
+
+/* ASCII art name */
+.ascii-name {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--p);
+  text-shadow: var(--glow2);
+  white-space: pre;
+  margin-bottom: 24px;
+  letter-spacing: 0;
+}
+
+.hero-prompt { margin-bottom: 6px; }
+.hero-prompt .pr { color: var(--amber); }
+.hero-prompt .cmd { color: var(--white); text-shadow: var(--glow2); }
+.hero-prompt .cmt { color: var(--p3); }
+
+.hero-output {
+  padding: 10px 0 10px 16px;
+  border-left: 2px solid var(--p3);
+  margin-bottom: 20px;
+  color: var(--p2);
+  font-size: 12px;
+}
+
+.hero-output .key { color: var(--p); }
+.hero-output .val { color: var(--white); }
+
+/* ── ASCII CUBE BOX ── */
+.cube-box {
+  border: 1px solid var(--p3);
+  background: rgba(0,0,0,0.4);
+  position: relative;
+}
+
+.cube-box-title {
+  position: absolute; top: -9px; left: 12px;
+  background: var(--bg);
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--p2);
+  letter-spacing: 1px;
+}
+
+.cube-pre {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--p);
+  text-shadow: var(--glow2);
+  padding: 20px 12px 12px;
+  white-space: pre;
+  display: block;
+  letter-spacing: 1px;
+}
+
+.cube-status {
+  border-top: 1px solid var(--p3);
+  padding: 8px 12px;
+  font-size: 10px;
+  color: var(--p3);
+  display: flex; justify-content: space-between;
+}
+
+.cube-status .live { color: var(--amber); animation: blink 1s step-end infinite; }
+
+/* ── SECTION LAYOUT ── */
+.section {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 28px;
+  border-bottom: 1px solid var(--p4);
+}
+
+/* Section command header */
+.cmd-prompt {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+
+.cmd-prompt .path { color: var(--p2); }
+.cmd-prompt .sym  { color: var(--amber); }
+.cmd-prompt .command { color: var(--white); text-shadow: var(--glow2); }
+
+/* ── LS-STYLE OUTPUT ── */
+.ls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.ls-entry {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--p4);
+  background: rgba(0,255,0,0.015);
+  transition: background 0.15s, border-color 0.15s;
+  font-size: 12px;
+}
+
+.ls-entry:hover {
+  background: rgba(51,255,51,0.05);
+  border-color: var(--p3);
+}
+
+.ls-perm  { color: var(--p3); min-width: 90px; font-size: 11px; }
+.ls-name  { color: var(--white); font-size: 12px; }
+.ls-desc  { color: var(--p2); font-size: 11px; margin-top: 2px; }
+.ls-bar   { height: 1px; background: var(--p3); margin-top: 6px; position: relative; }
+.ls-bar-fill { position: absolute; top: 0; left: 0; height: 1px; background: var(--p); box-shadow: var(--glow2); transition: width 1s ease; width: 0; }
+
+/* ── CAT OUTPUT ── */
+.cat-output {
+  border: 1px solid var(--p3);
+  background: rgba(0,0,0,0.3);
+  position: relative;
+}
+
+.cat-output .file-header {
+  background: rgba(51,255,51,0.07);
+  border-bottom: 1px solid var(--p3);
+  padding: 6px 14px;
+  font-size: 10px;
+  color: var(--p2);
+  display: flex; justify-content: space-between;
+}
+
+.cat-body { padding: 16px; }
+
+.cat-row {
+  display: flex; align-items: flex-start;
+  gap: 16px; padding: 10px 0;
+  border-bottom: 1px dashed var(--p4);
+  font-size: 12px;
+}
+
+.cat-row:last-child { border-bottom: none; }
+.cat-lnum { color: var(--p3); min-width: 28px; text-align: right; user-select: none; }
+.cat-badge { color: var(--amber); min-width: 72px; text-shadow: 0 0 8px rgba(255,204,0,0.4); }
+.cat-text { flex: 1; color: var(--p2); }
+.cat-text strong { color: var(--p); }
+.cat-ok { color: var(--p); margin-left: auto; white-space: nowrap; }
+
+/* ── GIT LOG (PROJECTS) ── */
+.git-log { display: flex; flex-direction: column; gap: 2px; }
+
+.git-entry {
+  border: 1px solid var(--p4);
+  background: rgba(0,0,0,0.2);
+  transition: background 0.15s, border-color 0.15s;
+  overflow: hidden;
+}
+
+.git-entry:hover { background: rgba(51,255,51,0.04); border-color: var(--p3); }
+
+.git-hash-line {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--p4);
+  font-size: 11px;
+}
+
+.git-hash  { color: var(--amber); letter-spacing: 1px; }
+.git-branch{ color: var(--p3); }
+.git-date  { color: var(--p3); margin-left: auto; }
+
+.git-body  { padding: 12px 14px 14px; }
+.git-title { color: var(--white); font-size: 13px; margin-bottom: 8px; }
+.git-desc  { color: var(--p2); font-size: 12px; line-height: 1.7; margin-bottom: 12px; }
+
+.git-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.git-tag {
+  font-size: 10px; color: var(--p2);
+  border: 1px solid var(--p3); padding: 2px 8px;
+  letter-spacing: 0.5px;
+}
+
+.git-link {
+  color: var(--p); text-decoration: none; font-size: 11px;
+  letter-spacing: 1px; transition: text-shadow 0.15s;
+}
+.git-link:hover { text-shadow: var(--glow2); }
+
+/* ── CONTACT ── */
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px;
+}
+
+.contact-entry {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--p4);
+  text-decoration: none;
+  color: inherit;
+  background: rgba(0,0,0,0.2);
+  transition: background 0.15s, border-color 0.15s;
+  font-size: 12px;
+}
+
+.contact-entry:hover { background: rgba(51,255,51,0.05); border-color: var(--p3); }
+.contact-lbl { color: var(--p3); font-size: 10px; letter-spacing: 1px; margin-bottom: 3px; text-transform: uppercase; }
+.contact-val { color: var(--white); }
+
+/* ── BOX DRAWING HELPERS ── */
+.box {
+  border: 1px solid var(--p3);
+  padding: 16px;
+  position: relative;
+  margin-bottom: 16px;
+}
+.box-title {
+  position: absolute; top: -9px; left: 12px;
+  background: var(--bg); padding: 0 6px;
+  color: var(--amber); font-size: 10px; letter-spacing: 1.5px;
+}
+
+/* ── FOOTER ── */
+footer {
+  max-width: 1040px; margin: 0 auto;
+  padding: 28px 28px 40px;
+  font-size: 11px;
+  color: var(--p3);
+  display: flex; justify-content: space-between;
+}
+
+footer span { color: var(--p2); }
+
+/* ── REVEAL ── */
+.reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.reveal.show { opacity: 1; transform: none; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:760px){
+  .hero-inner{ grid-template-columns: 1fr; }
+  .cube-box{ display: none; }
+  .ascii-name{ font-size: 7px; }
+  .topbar-nav{ display: none; }
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--p3);}
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor"></div>
+
+<!-- CRT effects -->
+<div class="crt-scanlines"></div>
+<div class="crt-vignette"></div>
+<div class="crt-flicker"></div>
+
+<!-- ══════════════ BOOT OVERLAY ══════════════ -->
+<div id="boot">
+  <div class="boot-line dim"  id="b0">BIOS v2.8.3  Copyright (C) 2004  F3qs Systems Inc.</div>
+  <div class="boot-line dim"  id="b1">CPU: Intel Pentium 4 @ 2.40GHz  [OK]</div>
+  <div class="boot-line dim"  id="b2">Memory test: 524288K OK</div>
+  <div class="boot-line"      id="b3">Detecting primary master... ST340014A [OK]</div>
+  <div class="boot-line dim"  id="b4">Detecting primary slave... None</div>
+  <div class="boot-line"      id="b5">Booting from Hard Disk...</div>
+  <div class="boot-line"      id="b6" style="margin-top:16px">F3qs Portfolio OS v1.0  (tty0)</div>
+  <div class="boot-line dim"  id="b7">Kernel: Linux 2.6.32-portfolio #1 SMP</div>
+  <div class="boot-line"      id="b8">Mounting /dev/portfolio... [OK]</div>
+  <div class="boot-line"      id="b9">Starting Python runtime... [OK]</div>
+  <div class="boot-line"      id="b10">Loading profile data...</div>
+  <div class="boot-line bright" id="b11" style="margin-top:16px">Welcome to F3qs.dev terminal</div>
+  <div class="boot-line amber"  id="b12">Type 'help' or scroll to explore. Press any key to continue...</div>
+  <div id="boot-bar-wrap">
+    Loading: [<span id="boot-bar">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>] 100%
+  </div>
+</div>
+
+<!-- ══════════════ MAIN PAGE ══════════════ -->
+<div id="main">
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">[ F3qs.dev :: PORTFOLIO OS v1.0 ]</div>
+  <nav class="topbar-nav">
+    <a href="#about">whoami</a>
+    <a href="#skills">ls skills</a>
+    <a href="#certs">cat certs</a>
+    <a href="#projects">git log</a>
+    <a href="#contact">ping me</a>
+  </nav>
+  <div class="topbar-right" id="clock"></div>
+</div>
+
+<div class="term-wrap">
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+<div class="hero-inner">
+
+  <!-- LEFT: name + prompts -->
+  <div>
+    <pre class="ascii-name"> _   __  ___   ____ ____  _____ ____
+| | / / / _ \ / ___|  _ \| ____|  _ \
+| |/ / | |_| | |   | |_) |  _| | |_) |
+|   /  |  _  | |___|  __/| |___|  _ &lt;
+|_|\_\ |_| |_|\____|_|   |_____|_| \_\
+
+ __  __ ___  _______   ___  __
+|  \/  |_ _|/ ____\ \ / / |/ /
+| |\/| || || |     \ V /| ' /
+| |  | || || |___   | | | . \
+|_|  |_|___|\____|  |_| |_|\_\</pre>
+
+    <div class="hero-prompt">
+      <span class="pr">root@f3qs:~$</span>
+      <span class="cmd"> ./identify.sh</span>
+    </div>
+    <div class="hero-output">
+      <div><span class="key">NAME    </span>  <span class="val">Kacper Micyk (alias: F3qs)</span></div>
+      <div><span class="key">ROLE    </span>  <span class="val">Python Developer / IT Technician</span></div>
+      <div><span class="key">LOCATION</span>  <span class="val">Olkusz, PL</span></div>
+      <div><span class="key">STATUS  </span>  <span class="val" style="color:var(--amber)">SEEKING: junior position / internship</span></div>
+      <div><span class="key">UPTIME  </span>  <span class="val">21 years</span></div>
+    </div>
+
+    <div class="hero-prompt">
+      <span class="pr">root@f3qs:~$</span>
+      <span class="cmd"> python3 --version && git --version</span>
+    </div>
+    <div class="hero-output">
+      <div style="color:var(--p)">Python 3.x  :::  <span style="color:var(--amber)">primary language</span></div>
+      <div style="color:var(--p)">git version 2.x  :::  <span style="color:var(--amber)">version control active</span></div>
+    </div>
+
+    <div class="hero-prompt" style="margin-top:24px">
+      <span class="pr">root@f3qs:~$</span>
+      <span class="cmd"> <span style="animation:blink 1s step-end infinite; display:inline-block; width:8px; height:13px; background:var(--p); vertical-align:middle; box-shadow:var(--glow2)"></span></span>
+    </div>
+  </div>
+
+  <!-- RIGHT: spinning cube -->
+  <div>
+    <div class="cube-box">
+      <div class="cube-box-title">[ ASCII-3D // RENDER ]</div>
+      <pre class="cube-pre" id="cube-output">initializing...</pre>
+      <div class="cube-status">
+        <span>process: cube.exe</span>
+        <span class="live">● LIVE</span>
+        <span id="cube-fps">0 fps</span>
+      </div>
+    </div>
+
+    <div style="margin-top:12px; border:1px solid var(--p4); padding:10px 12px; font-size:11px; color:var(--p3); line-height:1.8;">
+      <div><span style="color:var(--p2)">CERT  </span> INF.02 <span style="color:var(--p)">✓ PASSED</span></div>
+      <div><span style="color:var(--p2)">CERT  </span> INF.03 <span style="color:var(--p)">✓ PASSED</span></div>
+      <div><span style="color:var(--p2)">DEGREE</span> Technik Informatyk <span style="color:var(--p)">✓</span></div>
+      <div><span style="color:var(--p2)">PYTHON</span> <span style="color:var(--amber)">2+ years experience</span></div>
+      <div><span style="color:var(--p2)">AVAIL </span> <span style="color:var(--amber)">remote / stacjonarnie</span></div>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- ══ ABOUT ══ -->
+<section id="about" class="section">
+  <div class="cmd-prompt reveal">
+    <span class="path">root@f3qs:~/bio$</span>
+    <span class="sym"> &gt;</span>
+    <span class="command"> cat about.txt</span>
+  </div>
+  <div class="cat-output reveal">
+    <div class="file-header">
+      <span>about.txt</span>
+      <span>mode: r--r--r--</span>
+    </div>
+    <div class="cat-body">
+      <div class="cat-row">
+        <span class="cat-lnum">1</span>
+        <span class="cat-text">Cześć. Jestem <strong>Kacper Micyk</strong> — 21-letni technik informatyk z <strong>Olkusza</strong>, znany w sieci jako <strong>F3qs</strong>.</span>
+      </div>
+      <div class="cat-row">
+        <span class="cat-lnum">2</span>
+        <span class="cat-text">Pasjonuję się Pythonem, automatyzacją i budowaniem botów, które robią rzeczy szybciej i mądrzej niż człowiek.</span>
+      </div>
+      <div class="cat-row">
+        <span class="cat-lnum">3</span>
+        <span class="cat-text">Zdałem egzaminy zawodowe <strong>INF.02</strong> i <strong>INF.03</strong>. Mam tytuł Technika Informatyka.</span>
+      </div>
+      <div class="cat-row">
+        <span class="cat-lnum">4</span>
+        <span class="cat-text">Interesuję się: automatyzacją, web scrapingiem, bot developmentem, algorytmami pathfindingu.</span>
+      </div>
+      <div class="cat-row">
+        <span class="cat-lnum">5</span>
+        <span class="cat-text"><strong>Szukam</strong>: pierwszej pracy / praktyk / stażu jako junior Python developer.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SKILLS ══ -->
+<section id="skills" class="section">
+  <div class="cmd-prompt reveal">
+    <span class="path">root@f3qs:~/skills$</span>
+    <span class="sym"> &gt;</span>
+    <span class="command"> ls -la --sort=size</span>
+  </div>
+  <div style="color:var(--p3);font-size:11px;margin-bottom:12px;" class="reveal">
+    total 8  drwxr-xr-x  2 f3qs f3qs  &nbsp; &nbsp;drwxr-xr-x  8 f3qs f3qs
+  </div>
+  <div class="ls-grid reveal">
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rwxr-xr-x</span>
+          <span class="ls-name">python3</span>
+        </div>
+        <div class="ls-desc">Główny język · scripting · OOP</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="80"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rwxr-xr-x</span>
+          <span class="ls-name">automation/</span>
+        </div>
+        <div class="ls-desc">PyAutoGUI · task bots · scripts</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="75"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rwxr--r--</span>
+          <span class="ls-name">scraping/</span>
+        </div>
+        <div class="ls-desc">Requests · Selenium · BS4</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="70"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rwxr--r--</span>
+          <span class="ls-name">pathfinding</span>
+        </div>
+        <div class="ls-desc">A* · BFS · graph traversal</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="60"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rw-r--r--</span>
+          <span class="ls-name">linux_admin</span>
+        </div>
+        <div class="ls-desc">Bash · systemd · networking</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="65"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rw-r--r--</span>
+          <span class="ls-name">git</span>
+        </div>
+        <div class="ls-desc">Version control · GitHub</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="55"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-rw-r--r--</span>
+          <span class="ls-name">anti_captcha</span>
+        </div>
+        <div class="ls-desc">Captcha solving · bypass</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="60"></div></div>
+      </div>
+    </div>
+
+    <div class="ls-entry">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+          <span class="ls-perm">-r--r--r--</span>
+          <span class="ls-name">html_css</span>
+        </div>
+        <div class="ls-desc">Frontend basics · templates</div>
+        <div class="ls-bar"><div class="ls-bar-fill" data-w="45"></div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══ CERTS ══ -->
+<section id="certs" class="section">
+  <div class="cmd-prompt reveal">
+    <span class="path">root@f3qs:~/docs$</span>
+    <span class="sym"> &gt;</span>
+    <span class="command"> cat certificates.txt</span>
+  </div>
+  <div class="cat-output reveal">
+    <div class="file-header">
+      <span>certificates.txt  |  issued by: OKE (Okręgowa Komisja Egzaminacyjna)</span>
+      <span>3 entries</span>
+    </div>
+    <div class="cat-body">
+      <div class="cat-row">
+        <span class="cat-lnum">01</span>
+        <span class="cat-badge">[INF.02]</span>
+        <span class="cat-text">
+          <strong>Administracja i eksploatacja systemów komputerowych,</strong><br>
+          urządzeń peryferyjnych i lokalnych sieci komputerowych
+        </span>
+        <span class="cat-ok">✓ PASSED</span>
+      </div>
+      <div class="cat-row">
+        <span class="cat-lnum">02</span>
+        <span class="cat-badge">[INF.03]</span>
+        <span class="cat-text">
+          <strong>Tworzenie i administrowanie stronami i aplikacjami</strong><br>
+          internetowymi oraz bazami danych
+        </span>
+        <span class="cat-ok">✓ PASSED</span>
+      </div>
+      <div class="cat-row">
+        <span class="cat-lnum">03</span>
+        <span class="cat-badge">[T.INF]</span>
+        <span class="cat-text">
+          <strong>Technik Informatyk</strong><br>
+          Tytuł zawodowy — szkoła techniczna
+        </span>
+        <span class="cat-ok">✓ GRANTED</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PROJECTS ══ -->
+<section id="projects" class="section">
+  <div class="cmd-prompt reveal">
+    <span class="path">root@f3qs:~/repos$</span>
+    <span class="sym"> &gt;</span>
+    <span class="command"> git log --all --oneline --decorate</span>
+  </div>
+  <div class="git-log reveal">
+
+    <div class="git-entry">
+      <div class="git-hash-line">
+        <span class="git-hash">a3f91c2</span>
+        <span class="git-branch">(HEAD → main, origin/main)</span>
+        <span class="git-date">2024</span>
+      </div>
+      <div class="git-body">
+        <div class="git-title">feat: web-game-bot — zaawansowany bot przegladarkowy</div>
+        <div class="git-desc">Zaawansowany bot do gry przeglądarkowej ze zintegrowanym systemem pathfindingu, anty-captcha oraz humanizacją ruchów myszy. Łączy algorytmy wyszukiwania drogi z technikami omijania zabezpieczeń anty-botowych.</div>
+        <div class="git-tags">
+          <span class="git-tag">pathfinding</span>
+          <span class="git-tag">anti-captcha</span>
+          <span class="git-tag">mouse-humanization</span>
+          <span class="git-tag">selenium</span>
+          <span class="git-tag">browser-automation</span>
+        </div>
+        <a class="git-link" href="https://github.com/F3qs/web-game-bot" target="_blank">&gt; github.com/F3qs/web-game-bot ↗</a>
+      </div>
+    </div>
+
+    <div class="git-entry">
+      <div class="git-hash-line">
+        <span class="git-hash">7d2b883</span>
+        <span class="git-branch">(tag: v1.0)</span>
+        <span class="git-date">2023</span>
+      </div>
+      <div class="git-body">
+        <div class="git-title">init: PythonScript — automatyzacja Minecraft</div>
+        <div class="git-desc">Skrypt automatyzujący rozgrywkę w Minecraft wraz z podstawowymi zabezpieczeniami. Demonstruje umiejętność automatyzacji procesów, obsługi zdarzeń klawiatury i myszy oraz pisania bezpiecznego kodu.</div>
+        <div class="git-tags">
+          <span class="git-tag">automation</span>
+          <span class="git-tag">minecraft</span>
+          <span class="git-tag">pyautogui</span>
+          <span class="git-tag">scripting</span>
+        </div>
+        <a class="git-link" href="https://github.com/F3qs/PythonScript" target="_blank">&gt; github.com/F3qs/PythonScript ↗</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section id="contact" class="section">
+  <div class="cmd-prompt reveal">
+    <span class="path">root@f3qs:~$</span>
+    <span class="sym"> &gt;</span>
+    <span class="command"> ping -c 3 kacper.micyk</span>
+  </div>
+  <div style="color:var(--p2);font-size:12px;margin-bottom:20px;" class="reveal">
+    PING kacper.micyk: 56 data bytes<br>
+    Szukam praktyk / stażu / pierwszej pracy jako junior Python developer.<br>
+    <span style="color:var(--p)">--- kacper.micyk ping statistics: AVAILABLE ---</span>
+  </div>
+  <div class="contact-grid reveal">
+    <a class="contact-entry" href="https://github.com/F3qs" target="_blank">
+      <span style="font-size:18px;color:var(--amber)">&#9670;</span>
+      <div>
+        <div class="contact-lbl">GitHub</div>
+        <div class="contact-val">github.com/F3qs</div>
+      </div>
+    </a>
+    <a class="contact-entry" href="mailto:F3q@wp.pl">
+      <span style="font-size:18px;color:var(--amber)">&#9670;</span>
+      <div>
+        <div class="contact-lbl">Email</div>
+        <div class="contact-val">F3q@wp.pl</div>
+      </div>
+    </a>
+    <div class="contact-entry">
+      <span style="font-size:18px;color:var(--amber)">&#9670;</span>
+      <div>
+        <div class="contact-lbl">Lokalizacja</div>
+        <div class="contact-val">Olkusz · Remote OK</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>root@f3qs:~$ <span style="color:var(--p)">exit 0</span></span>
+  <span>© 2025 Kacper Micyk &lt;<span>F3qs</span>&gt;</span>
+</footer>
+
+</div><!-- /.term-wrap -->
+</div><!-- /#main -->
+
+<script>
+// ═══════════════════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════════════════
+const cur = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX + 'px';
+  cur.style.top  = e.clientY + 'px';
+});
+
+// ═══════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════
+function updateClock() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent =
+    `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════════════
+// SPINNING ASCII CUBE
+// ═══════════════════════════════════════════════════
+const CW = 36, CH = 20;
+let ax = 0.4, ay = 0.6, az = 0.1;
+
+const verts = [
+  [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+  [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1]
+];
+
+const edges = [
+  [0,1],[1,2],[2,3],[3,0],   // back face
+  [4,5],[5,6],[6,7],[7,4],   // front face
+  [0,4],[1,5],[2,6],[3,7]    // connecting
+];
+
+// Which char to use per edge based on slope
+function edgeChar(x0,y0,x1,y1) {
+  const dx = Math.abs(x1-x0), dy = Math.abs(y1-y0);
+  if (dy === 0) return '─';
+  if (dx === 0) return '│';
+  const slope = dy/dx;
+  if (slope < 0.5) return '─';
+  if (slope > 2)   return '│';
+  return (x0<x1) === (y0<y1) ? '\\' : '/';
+}
+
+function rot(v, ax, ay, az) {
+  // X rotation
+  let [x,y,z] = v;
+  let y2 = y*Math.cos(ax) - z*Math.sin(ax);
+  let z2 = y*Math.sin(ax) + z*Math.cos(ax);
+  // Y rotation
+  let x3 = x*Math.cos(ay) + z2*Math.sin(ay);
+  let z3 = -x*Math.sin(ay) + z2*Math.cos(ay);
+  // Z rotation
+  let x4 = x3*Math.cos(az) - y2*Math.sin(az);
+  let y4 = x3*Math.sin(az) + y2*Math.cos(az);
+  return [x4, y4, z3];
+}
+
+function project([x,y,z]) {
+  const fov = 4.5, dist = 5;
+  const zp = z + dist;
+  return [
+    Math.round(x * fov / zp * (CW/5.5) + CW/2),
+    Math.round(y * fov / zp * (CH/2.8) + CH/2)
+  ];
+}
+
+function line(buf, x0,y0,x1,y1,ch) {
+  let dx=Math.abs(x1-x0), dy=Math.abs(y1-y0);
+  let sx=x0<x1?1:-1, sy=y0<y1?1:-1, err=dx-dy;
+  const ox0=x0, oy0=y0;
+  while(true){
+    if(x0>=0&&x0<CW&&y0>=0&&y0<CH) buf[y0][x0]=ch;
+    if(x0===x1&&y0===y1)break;
+    let e2=2*err;
+    if(e2>-dy){err-=dy;x0+=sx;}
+    if(e2<dx){err+=dx;y0+=sy;}
+  }
+}
+
+const cubeOut = document.getElementById('cube-output');
+let lastT = 0, frameCount = 0, fps = 0;
+
+function renderCube(ts) {
+  ax += 0.012; ay += 0.018; az += 0.007;
+
+  const buf = Array.from({length:CH}, ()=>Array(CW).fill(' '));
+
+  const proj = verts.map(v => project(rot(v, ax, ay, az)));
+
+  edges.forEach(([a,b]) => {
+    const [x0,y0]=proj[a], [x1,y1]=proj[b];
+    const ch = edgeChar(x0,y0,x1,y1);
+    line(buf,x0,y0,x1,y1,ch);
+  });
+
+  // Vertices — bright dots
+  proj.forEach(([x,y]) => {
+    if(x>=0&&x<CW&&y>=0&&y<CH) buf[y][x]='◆';
+  });
+
+  cubeOut.textContent = buf.map(r=>r.join('')).join('\n');
+
+  // FPS
+  frameCount++;
+  if(ts - lastT > 1000){
+    fps = frameCount;
+    frameCount = 0;
+    lastT = ts;
+    document.getElementById('cube-fps').textContent = fps + ' fps';
+  }
+
+  requestAnimationFrame(renderCube);
+}
+
+// ═══════════════════════════════════════════════════
+// BOOT SEQUENCE
+// ═══════════════════════════════════════════════════
+const bootLines = Array.from({length:13},(_,i)=>document.getElementById('b'+i));
+const bootBarWrap = document.getElementById('boot-bar-wrap');
+const bootBar = document.getElementById('boot-bar');
+const boot = document.getElementById('boot');
+const mainEl = document.getElementById('main');
+
+let bi = 0;
+function showNextLine() {
+  if(bi < bootLines.length) {
+    bootLines[bi].classList.add('show');
+    bi++;
+    setTimeout(showNextLine, bi < 6 ? 160 : 220);
+  } else {
+    // Start loading bar
+    bootBarWrap.style.opacity = '1';
+    bootBar.style.width = '400px';
+    setTimeout(() => {
+      boot.classList.add('hidden');
+      mainEl.classList.add('show');
+      requestAnimationFrame(renderCube);
+    }, 1800);
+  }
+}
+
+// Skip boot on any key/click
+function skipBoot() {
+  boot.classList.add('hidden');
+  mainEl.classList.add('show');
+  requestAnimationFrame(renderCube);
+}
+document.addEventListener('keydown', skipBoot, {once:true});
+boot.addEventListener('click', skipBoot, {once:true});
+
+setTimeout(showNextLine, 400);
+
+// ═══════════════════════════════════════════════════
+// SCROLL REVEALS
+// ═══════════════════════════════════════════════════
+const revs = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach((e,i) => {
+    if(e.isIntersecting) setTimeout(()=>e.target.classList.add('show'), i*80);
+  });
+},{threshold:0.08});
+revs.forEach(r=>obs.observe(r));
+
+// ═══════════════════════════════════════════════════
+// SKILL BARS
+// ═══════════════════════════════════════════════════
+const bars = document.querySelectorAll('.ls-bar-fill');
+const bobs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      setTimeout(()=>{e.target.style.width=e.target.dataset.w+'%';},300);
+      bobs.unobserve(e.target);
+    }
+  });
+},{threshold:0.3});
+bars.forEach(b=>bobs.observe(b));
+
+// ═══════════════════════════════════════════════════
+// NAV ACTIVE
+// ═══════════════════════════════════════════════════
+const secs = document.querySelectorAll('section[id]');
+const links = document.querySelectorAll('.topbar-nav a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  secs.forEach(s=>{if(window.scrollY>=s.offsetTop-100)cur=s.id;});
+  links.forEach(a=>{
+    const active = a.getAttribute('href')==='#'+cur;
+    a.style.color = active ? 'var(--amber)' : '';
+    a.style.textShadow = active ? '0 0 8px rgba(255,204,0,0.5)' : '';
+  });
+});
+</script>
+</body>
+</html>
