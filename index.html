@@ -7,404 +7,203 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-
-:root {
-  --p: #33ff33;       /* phosphor green */
-  --p2: #00cc22;      /* dim green */
-  --p3: #007711;      /* very dim */
-  --p4: #003308;      /* near-black green */
-  --amber: #ffcc00;   /* accent yellow */
-  --white: #ccffcc;   /* bright */
-  --bg: #020a03;
-  --glow: 0 0 6px #33ff33, 0 0 12px rgba(51,255,51,0.3);
-  --glow2: 0 0 3px #33ff33;
-  --mono: 'JetBrains Mono', monospace;
+:root{
+  --p:#33ff33;--p2:#00cc22;--p3:#007711;--p4:#003308;
+  --amber:#ffcc00;--white:#ccffcc;--bg:#020a03;
+  --glow:0 0 6px #33ff33,0 0 12px rgba(51,255,51,0.3);
+  --glow2:0 0 3px #33ff33;--mono:'JetBrains Mono',monospace;
 }
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--p);font-family:var(--mono);font-size:13px;line-height:1.6;overflow-x:hidden;cursor:none;}
 
-html { scroll-behavior: smooth; }
-
-body {
-  background: var(--bg);
-  color: var(--p);
-  font-family: var(--mono);
-  font-size: 13px;
-  line-height: 1.6;
-  overflow-x: hidden;
-  cursor: none;
-}
-
-/* ── CUSTOM CURSOR ── */
-#cursor {
-  position: fixed;
-  width: 10px; height: 16px;
-  background: var(--p);
-  box-shadow: var(--glow);
-  z-index: 9999;
-  pointer-events: none;
-  transform: translate(-2px,-2px);
-  animation: blink 1s step-end infinite;
-}
+/* ── CURSOR ── */
+#cursor{position:fixed;width:10px;height:16px;background:var(--p);box-shadow:var(--glow);z-index:9999;pointer-events:none;transform:translate(-2px,-2px);animation:blink 1s step-end infinite;}
 @keyframes blink{50%{opacity:0;}}
 
-/* ── CRT OVERLAY ── */
-.crt-scanlines {
-  position: fixed; inset: 0; z-index: 1000; pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg, transparent, transparent 2px,
-    rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px
-  );
-}
+/* ── CRT ── */
+.crt-scanlines{position:fixed;inset:0;z-index:1000;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.18) 2px,rgba(0,0,0,0.18) 4px);}
+.crt-vignette{position:fixed;inset:0;z-index:999;pointer-events:none;background:radial-gradient(ellipse 100% 100% at 50% 50%,transparent 40%,rgba(0,0,0,0.7) 100%);}
+.crt-flicker{position:fixed;inset:0;z-index:998;pointer-events:none;animation:flicker 8s infinite linear;background:rgba(51,255,51,0.012);}
+@keyframes flicker{0%,100%{opacity:1}88%{opacity:1}89%{opacity:0.94}90%{opacity:1}94%{opacity:1}95%{opacity:0.96}96%{opacity:1}}
 
-.crt-vignette {
-  position: fixed; inset: 0; z-index: 999; pointer-events: none;
-  background: radial-gradient(ellipse 100% 100% at 50% 50%,
-    transparent 40%, rgba(0,0,0,0.7) 100%
-  );
-}
+/* ── SCROLL PROGRESS BAR ── */
+#scroll-bar{position:fixed;top:0;left:0;height:2px;width:0%;background:var(--amber);box-shadow:0 0 8px var(--amber);z-index:9000;transition:width 0.1s linear;pointer-events:none;}
+#scroll-label{position:fixed;top:3px;right:8px;font-size:9px;color:var(--amber);z-index:9001;pointer-events:none;letter-spacing:1px;opacity:0;transition:opacity 0.3s;}
 
-.crt-flicker {
-  position: fixed; inset: 0; z-index: 998; pointer-events: none;
-  animation: flicker 8s infinite linear;
-  background: rgba(51,255,51,0.012);
-}
+/* ── SOUND TOGGLE ── */
+#sound-btn{position:fixed;bottom:16px;right:16px;z-index:600;background:var(--p4);border:1px solid var(--p3);color:var(--p2);font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:6px 10px;cursor:pointer;transition:all 0.15s;}
+#sound-btn:hover{color:var(--p);border-color:var(--p3);background:rgba(51,255,51,0.08);}
 
-@keyframes flicker {
-  0%,100%{opacity:1} 88%{opacity:1} 89%{opacity:0.94} 90%{opacity:1} 
-  94%{opacity:1} 95%{opacity:0.96} 96%{opacity:1}
-}
+/* ── SYSLOG TOAST ── */
+#syslog{position:fixed;bottom:48px;right:16px;z-index:600;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none;}
+.syslog-msg{font-size:10px;color:var(--p3);letter-spacing:0.5px;opacity:0;transform:translateX(20px);transition:all 0.3s;white-space:nowrap;}
+.syslog-msg.show{opacity:1;transform:none;}
 
-/* ── BOOT OVERLAY ── */
-#boot {
-  position: fixed; inset: 0; z-index: 5000;
-  background: var(--bg);
-  display: flex; flex-direction: column;
-  justify-content: center; align-items: flex-start;
-  padding: 60px;
-  transition: opacity 0.8s ease;
-}
+/* ── BOOT ── */
+#boot{position:fixed;inset:0;z-index:5000;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:60px;transition:opacity 0.8s ease;}
+#boot.hidden{opacity:0;pointer-events:none;}
+.boot-line{font-size:13px;color:var(--p);text-shadow:var(--glow2);margin-bottom:4px;opacity:0;}
+.boot-line.show{opacity:1;}
+.boot-line.dim{color:var(--p2);}
+.boot-line.bright{color:var(--white);text-shadow:var(--glow);}
+.boot-line.amber{color:var(--amber);}
+#boot-bar-wrap{margin-top:24px;font-size:13px;color:var(--p2);opacity:0;}
+#boot-bar{display:inline-block;overflow:hidden;width:0;white-space:nowrap;color:var(--p);text-shadow:var(--glow2);transition:width 1.6s linear;}
 
-#boot.hidden { opacity: 0; pointer-events: none; }
+/* ── CRT POWEROFF ── */
+#poweroff{position:fixed;inset:0;z-index:8000;background:#000;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;}
+#poweroff.active{pointer-events:all;}
+.poweroff-line{width:100%;height:2px;background:var(--p);box-shadow:0 0 20px var(--p),0 0 60px var(--p);position:absolute;top:50%;transform:scaleX(0);transform-origin:center;}
+#poweroff .off-txt{color:var(--p2);font-size:11px;letter-spacing:2px;opacity:0;margin-top:24px;}
 
-.boot-line {
-  font-size: 13px;
-  color: var(--p);
-  text-shadow: var(--glow2);
-  margin-bottom: 4px;
-  opacity: 0;
-}
+/* ── MAIN ── */
+#main{opacity:0;transition:opacity 0.8s ease;}
+#main.show{opacity:1;}
 
-.boot-line.show { opacity: 1; }
-.boot-line.dim  { color: var(--p2); }
-.boot-line.bright { color: var(--white); text-shadow: var(--glow); }
-.boot-line.amber  { color: var(--amber); }
+/* ── TOPBAR ── */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:500;background:rgba(2,10,3,0.92);backdrop-filter:blur(4px);border-bottom:1px solid var(--p3);padding:8px 28px;display:flex;justify-content:space-between;align-items:center;font-size:11px;}
+.topbar-left{color:var(--amber);text-shadow:0 0 8px rgba(255,204,0,0.5);}
+.topbar-right{color:var(--p2);}
+.topbar-nav{display:flex;gap:24px;}
+.topbar-nav a{color:var(--p2);text-decoration:none;font-size:11px;letter-spacing:1px;text-transform:uppercase;transition:color 0.15s,text-shadow 0.15s;}
+.topbar-nav a:hover{color:var(--p);text-shadow:var(--glow2);}
+#uptime-display{font-size:9px;color:var(--p3);margin-left:12px;}
 
-#boot-bar-wrap {
-  margin-top: 24px;
-  font-size: 13px;
-  color: var(--p2);
-  opacity: 0;
-}
-
-#boot-bar {
-  display: inline-block;
-  overflow: hidden;
-  width: 0;
-  white-space: nowrap;
-  color: var(--p);
-  text-shadow: var(--glow2);
-  transition: width 1.6s linear;
-}
-
-/* ── MAIN LAYOUT ── */
-#main { opacity: 0; transition: opacity 0.8s ease; }
-#main.show { opacity: 1; }
-
-/* ── TOP BAR ── */
-.topbar {
-  position: fixed; top: 0; left: 0; right: 0;
-  z-index: 500;
-  background: rgba(2,10,3,0.92);
-  backdrop-filter: blur(4px);
-  border-bottom: 1px solid var(--p3);
-  padding: 8px 28px;
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 11px;
-}
-
-.topbar-left { color: var(--amber); text-shadow: 0 0 8px rgba(255,204,0,0.5); }
-.topbar-right { color: var(--p2); }
-.topbar-nav { display: flex; gap: 24px; }
-.topbar-nav a {
-  color: var(--p2); text-decoration: none; font-size: 11px;
-  letter-spacing: 1px; text-transform: uppercase;
-  transition: color 0.15s, text-shadow 0.15s;
-}
-.topbar-nav a:hover { color: var(--p); text-shadow: var(--glow2); }
-
-/* ── TERMINAL WINDOW ── */
-.term-wrap {
-  padding: 60px 0 0;
-  min-height: 100vh;
-}
+/* ── TERM WRAP ── */
+.term-wrap{padding:60px 0 0;min-height:100vh;}
 
 /* ── HERO ── */
-.hero {
-  padding: 40px 0 60px;
-  border-bottom: 1px solid var(--p3);
-}
+.hero{padding:40px 0 60px;border-bottom:1px solid var(--p3);}
+.hero-inner{max-width:1040px;margin:0 auto;padding:0 28px;display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:start;}
+.ascii-name{font-size:10.5px;line-height:1.25;color:var(--p);text-shadow:var(--glow2);white-space:pre;margin-bottom:24px;letter-spacing:0;position:relative;}
+.hero-prompt{margin-bottom:6px;}
+.hero-prompt .pr{color:var(--amber);}
+.hero-prompt .cmd{color:var(--white);text-shadow:var(--glow2);}
+.hero-output{padding:10px 0 10px 16px;border-left:2px solid var(--p3);margin-bottom:20px;color:var(--p2);font-size:12px;}
+.hero-output .key{color:var(--p);}
+.hero-output .val{color:var(--white);}
 
-.hero-inner {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 0 28px;
-  display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 40px;
-  align-items: start;
-}
+/* ── CUBE ── */
+.cube-box{border:1px solid var(--p3);background:rgba(0,0,0,0.4);position:relative;}
+.cube-box-title{position:absolute;top:-9px;left:12px;background:var(--bg);padding:0 6px;font-size:10px;color:var(--p2);letter-spacing:1px;}
+.cube-pre{font-size:11px;line-height:1.2;color:var(--p);text-shadow:var(--glow2);padding:20px 12px 12px;white-space:pre;display:block;letter-spacing:1px;}
+.cube-status{border-top:1px solid var(--p3);padding:8px 12px;font-size:10px;color:var(--p3);display:flex;justify-content:space-between;}
+.cube-status .live{color:var(--amber);animation:blink 1s step-end infinite;}
 
-/* ASCII art name */
-.ascii-name {
-  font-size: 10.5px;
-  line-height: 1.25;
-  color: var(--p);
-  text-shadow: var(--glow2);
-  white-space: pre;
-  margin-bottom: 24px;
-  letter-spacing: 0;
-}
+/* ── SECTIONS ── */
+.section{max-width:1040px;margin:0 auto;padding:48px 28px;border-bottom:1px solid var(--p4);}
+.cmd-prompt{display:flex;align-items:center;gap:8px;margin-bottom:24px;font-size:13px;}
+.cmd-prompt .path{color:var(--p2);}
+.cmd-prompt .sym{color:var(--amber);}
+.cmd-prompt .command{color:var(--white);text-shadow:var(--glow2);}
 
-.hero-prompt { margin-bottom: 6px; }
-.hero-prompt .pr { color: var(--amber); }
-.hero-prompt .cmd { color: var(--white); text-shadow: var(--glow2); }
-.hero-prompt .cmt { color: var(--p3); }
+/* typewriter for cmd-prompt .command */
+.typewriter{overflow:hidden;white-space:nowrap;border-right:2px solid var(--p);width:0;}
+.typewriter.done{border-right:none;}
 
-.hero-output {
-  padding: 10px 0 10px 16px;
-  border-left: 2px solid var(--p3);
-  margin-bottom: 20px;
-  color: var(--p2);
-  font-size: 12px;
-}
+/* ── LS GRID ── */
+.ls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px;margin-top:4px;}
+.ls-entry{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--p4);background:rgba(0,255,0,0.015);transition:background 0.15s,border-color 0.15s;font-size:12px;}
+.ls-entry:hover{background:rgba(51,255,51,0.05);border-color:var(--p3);}
+.ls-perm{color:var(--p3);min-width:90px;font-size:11px;}
+.ls-name{color:var(--white);font-size:12px;}
+.ls-desc{color:var(--p2);font-size:11px;margin-top:2px;}
+.ls-bar{height:1px;background:var(--p3);margin-top:6px;position:relative;}
+.ls-bar-fill{position:absolute;top:0;left:0;height:1px;background:var(--p);box-shadow:var(--glow2);transition:width 1s ease;width:0;}
 
-.hero-output .key { color: var(--p); }
-.hero-output .val { color: var(--white); }
+/* ── CAT ── */
+.cat-output{border:1px solid var(--p3);background:rgba(0,0,0,0.3);position:relative;}
+.cat-output .file-header{background:rgba(51,255,51,0.07);border-bottom:1px solid var(--p3);padding:6px 14px;font-size:10px;color:var(--p2);display:flex;justify-content:space-between;}
+.cat-body{padding:16px;}
+.cat-row{display:flex;align-items:flex-start;gap:16px;padding:10px 0;border-bottom:1px dashed var(--p4);font-size:12px;}
+.cat-row:last-child{border-bottom:none;}
+.cat-lnum{color:var(--p3);min-width:28px;text-align:right;user-select:none;}
+.cat-badge{color:var(--amber);min-width:72px;text-shadow:0 0 8px rgba(255,204,0,0.4);}
+.cat-text{flex:1;color:var(--p2);}
+.cat-text strong{color:var(--p);}
+.cat-ok{color:var(--p);margin-left:auto;white-space:nowrap;}
 
-/* ── ASCII CUBE BOX ── */
-.cube-box {
-  border: 1px solid var(--p3);
-  background: rgba(0,0,0,0.4);
-  position: relative;
-}
-
-.cube-box-title {
-  position: absolute; top: -9px; left: 12px;
-  background: var(--bg);
-  padding: 0 6px;
-  font-size: 10px;
-  color: var(--p2);
-  letter-spacing: 1px;
-}
-
-.cube-pre {
-  font-size: 11px;
-  line-height: 1.2;
-  color: var(--p);
-  text-shadow: var(--glow2);
-  padding: 20px 12px 12px;
-  white-space: pre;
-  display: block;
-  letter-spacing: 1px;
-}
-
-.cube-status {
-  border-top: 1px solid var(--p3);
-  padding: 8px 12px;
-  font-size: 10px;
-  color: var(--p3);
-  display: flex; justify-content: space-between;
-}
-
-.cube-status .live { color: var(--amber); animation: blink 1s step-end infinite; }
-
-/* ── SECTION LAYOUT ── */
-.section {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 48px 28px;
-  border-bottom: 1px solid var(--p4);
-}
-
-/* Section command header */
-.cmd-prompt {
-  display: flex; align-items: center; gap: 8px;
-  margin-bottom: 24px;
-  font-size: 13px;
-}
-
-.cmd-prompt .path { color: var(--p2); }
-.cmd-prompt .sym  { color: var(--amber); }
-.cmd-prompt .command { color: var(--white); text-shadow: var(--glow2); }
-
-/* ── LS-STYLE OUTPUT ── */
-.ls-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 2px;
-  margin-top: 4px;
-}
-
-.ls-entry {
-  display: flex; align-items: flex-start; gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--p4);
-  background: rgba(0,255,0,0.015);
-  transition: background 0.15s, border-color 0.15s;
-  font-size: 12px;
-}
-
-.ls-entry:hover {
-  background: rgba(51,255,51,0.05);
-  border-color: var(--p3);
-}
-
-.ls-perm  { color: var(--p3); min-width: 90px; font-size: 11px; }
-.ls-name  { color: var(--white); font-size: 12px; }
-.ls-desc  { color: var(--p2); font-size: 11px; margin-top: 2px; }
-.ls-bar   { height: 1px; background: var(--p3); margin-top: 6px; position: relative; }
-.ls-bar-fill { position: absolute; top: 0; left: 0; height: 1px; background: var(--p); box-shadow: var(--glow2); transition: width 1s ease; width: 0; }
-
-/* ── CAT OUTPUT ── */
-.cat-output {
-  border: 1px solid var(--p3);
-  background: rgba(0,0,0,0.3);
-  position: relative;
-}
-
-.cat-output .file-header {
-  background: rgba(51,255,51,0.07);
-  border-bottom: 1px solid var(--p3);
-  padding: 6px 14px;
-  font-size: 10px;
-  color: var(--p2);
-  display: flex; justify-content: space-between;
-}
-
-.cat-body { padding: 16px; }
-
-.cat-row {
-  display: flex; align-items: flex-start;
-  gap: 16px; padding: 10px 0;
-  border-bottom: 1px dashed var(--p4);
-  font-size: 12px;
-}
-
-.cat-row:last-child { border-bottom: none; }
-.cat-lnum { color: var(--p3); min-width: 28px; text-align: right; user-select: none; }
-.cat-badge { color: var(--amber); min-width: 72px; text-shadow: 0 0 8px rgba(255,204,0,0.4); }
-.cat-text { flex: 1; color: var(--p2); }
-.cat-text strong { color: var(--p); }
-.cat-ok { color: var(--p); margin-left: auto; white-space: nowrap; }
-
-/* ── GIT LOG (PROJECTS) ── */
-.git-log { display: flex; flex-direction: column; gap: 2px; }
-
-.git-entry {
-  border: 1px solid var(--p4);
-  background: rgba(0,0,0,0.2);
-  transition: background 0.15s, border-color 0.15s;
-  overflow: hidden;
-}
-
-.git-entry:hover { background: rgba(51,255,51,0.04); border-color: var(--p3); }
-
-.git-hash-line {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--p4);
-  font-size: 11px;
-}
-
-.git-hash  { color: var(--amber); letter-spacing: 1px; }
-.git-branch{ color: var(--p3); }
-.git-date  { color: var(--p3); margin-left: auto; }
-
-.git-body  { padding: 12px 14px 14px; }
-.git-title { color: var(--white); font-size: 13px; margin-bottom: 8px; }
-.git-desc  { color: var(--p2); font-size: 12px; line-height: 1.7; margin-bottom: 12px; }
-
-.git-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.git-tag {
-  font-size: 10px; color: var(--p2);
-  border: 1px solid var(--p3); padding: 2px 8px;
-  letter-spacing: 0.5px;
-}
-
-.git-link {
-  color: var(--p); text-decoration: none; font-size: 11px;
-  letter-spacing: 1px; transition: text-shadow 0.15s;
-}
-.git-link:hover { text-shadow: var(--glow2); }
+/* ── GIT LOG ── */
+.git-log{display:flex;flex-direction:column;gap:2px;}
+.git-entry{border:1px solid var(--p4);background:rgba(0,0,0,0.2);transition:background 0.15s,border-color 0.15s;overflow:hidden;}
+.git-entry:hover{background:rgba(51,255,51,0.04);border-color:var(--p3);}
+.git-hash-line{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--p4);font-size:11px;}
+.git-hash{color:var(--amber);letter-spacing:1px;}
+.git-branch{color:var(--p3);}
+.git-date{color:var(--p3);margin-left:auto;}
+.git-body{padding:12px 14px 14px;}
+.git-title{color:var(--white);font-size:13px;margin-bottom:8px;}
+.git-desc{color:var(--p2);font-size:12px;line-height:1.7;margin-bottom:12px;}
+.git-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.git-tag{font-size:10px;color:var(--p2);border:1px solid var(--p3);padding:2px 8px;letter-spacing:0.5px;}
+.git-link{color:var(--p);text-decoration:none;font-size:11px;letter-spacing:1px;transition:text-shadow 0.15s;}
+.git-link:hover{text-shadow:var(--glow2);}
 
 /* ── CONTACT ── */
-.contact-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 2px;
-}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px;}
+.contact-entry{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--p4);text-decoration:none;color:inherit;background:rgba(0,0,0,0.2);transition:background 0.15s,border-color 0.15s;font-size:12px;cursor:pointer;}
+.contact-entry:hover{background:rgba(51,255,51,0.05);border-color:var(--p3);}
+.contact-lbl{color:var(--p3);font-size:10px;letter-spacing:1px;margin-bottom:3px;text-transform:uppercase;}
+.contact-val{color:var(--white);}
+.copy-confirm{font-size:10px;color:var(--amber);margin-top:2px;height:12px;letter-spacing:1px;}
 
-.contact-entry {
-  display: flex; align-items: center; gap: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--p4);
-  text-decoration: none;
-  color: inherit;
-  background: rgba(0,0,0,0.2);
-  transition: background 0.15s, border-color 0.15s;
-  font-size: 12px;
-}
+/* ── INTERACTIVE TERMINAL ── */
+#iterm-section{border-top:1px solid var(--p3);padding:48px 28px;}
+#iterm-section .section-title{color:var(--amber);font-size:11px;letter-spacing:2px;margin-bottom:20px;}
+#iterm-box{border:1px solid var(--p3);background:rgba(0,0,0,0.5);max-width:700px;}
+#iterm-header{background:rgba(51,255,51,0.05);border-bottom:1px solid var(--p3);padding:7px 12px;font-size:10px;color:var(--p2);display:flex;justify-content:space-between;}
+#iterm-output{padding:12px 14px;min-height:180px;max-height:340px;overflow-y:auto;font-size:12px;line-height:1.8;}
+#iterm-output::-webkit-scrollbar{width:3px;}
+#iterm-output::-webkit-scrollbar-thumb{background:var(--p3);}
+.iterm-line{color:var(--p2);white-space:pre-wrap;word-break:break-all;}
+.iterm-line.cmd-line{color:var(--p);}
+.iterm-line.err{color:#ff4444;}
+.iterm-line.ok{color:var(--amber);}
+.iterm-line.bright{color:var(--white);}
+#iterm-input-row{display:flex;align-items:center;border-top:1px solid var(--p3);padding:8px 14px;gap:8px;}
+#iterm-prompt{color:var(--amber);white-space:nowrap;font-size:12px;}
+#iterm-input{flex:1;background:transparent;border:none;outline:none;color:var(--p);font-family:var(--mono);font-size:12px;caret-color:var(--p);}
 
-.contact-entry:hover { background: rgba(51,255,51,0.05); border-color: var(--p3); }
-.contact-lbl { color: var(--p3); font-size: 10px; letter-spacing: 1px; margin-bottom: 3px; text-transform: uppercase; }
-.contact-val { color: var(--white); }
-
-/* ── BOX DRAWING HELPERS ── */
-.box {
-  border: 1px solid var(--p3);
-  padding: 16px;
-  position: relative;
-  margin-bottom: 16px;
-}
-.box-title {
-  position: absolute; top: -9px; left: 12px;
-  background: var(--bg); padding: 0 6px;
-  color: var(--amber); font-size: 10px; letter-spacing: 1.5px;
-}
+/* ── KONAMI OVERLAY ── */
+#konami-overlay{position:fixed;inset:0;z-index:7000;background:rgba(2,10,3,0.97);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.4s;}
+#konami-overlay.show{opacity:1;pointer-events:all;}
+#konami-overlay pre{color:var(--p);text-shadow:var(--glow);font-size:11px;line-height:1.3;text-align:center;margin-bottom:24px;}
+#konami-overlay p{color:var(--amber);font-size:12px;letter-spacing:1px;}
+#konami-close{margin-top:20px;background:transparent;border:1px solid var(--p3);color:var(--p2);font-family:var(--mono);font-size:11px;padding:8px 20px;cursor:pointer;letter-spacing:1px;transition:all 0.15s;}
+#konami-close:hover{color:var(--p);border-color:var(--p);}
 
 /* ── FOOTER ── */
-footer {
-  max-width: 1040px; margin: 0 auto;
-  padding: 28px 28px 40px;
-  font-size: 11px;
-  color: var(--p3);
-  display: flex; justify-content: space-between;
-}
-
-footer span { color: var(--p2); }
+footer{max-width:1040px;margin:0 auto;padding:28px 28px 40px;font-size:11px;color:var(--p3);display:flex;justify-content:space-between;}
+footer span{color:var(--p2);}
 
 /* ── REVEAL ── */
-.reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
-.reveal.show { opacity: 1; transform: none; }
+.reveal{opacity:0;transform:translateY(12px);transition:opacity 0.5s ease,transform 0.5s ease;}
+.reveal.show{opacity:1;transform:none;}
 
-/* ── RESPONSIVE ── */
-@media(max-width:760px){
-  .hero-inner{ grid-template-columns: 1fr; }
-  .cube-box{ display: none; }
-  .ascii-name{ font-size: 7px; }
-  .topbar-nav{ display: none; }
+/* ── GLITCH ── */
+@keyframes glitch1{
+  0%,100%{clip-path:inset(0 0 100% 0);transform:translate(0);}
+  20%{clip-path:inset(20% 0 60% 0);transform:translate(-3px,1px);}
+  40%{clip-path:inset(50% 0 30% 0);transform:translate(3px,-1px);}
+  60%{clip-path:inset(80% 0 5% 0);transform:translate(-2px,2px);}
 }
+@keyframes glitch2{
+  0%,100%{clip-path:inset(100% 0 0 0);transform:translate(0);}
+  20%{clip-path:inset(60% 0 20% 0);transform:translate(3px,-2px);}
+  40%{clip-path:inset(30% 0 50% 0);transform:translate(-3px,1px);}
+  60%{clip-path:inset(5% 0 80% 0);transform:translate(2px,-2px);}
+}
+.glitch-wrap{position:relative;display:inline-block;}
+.glitch-wrap .g1,.glitch-wrap .g2{position:absolute;top:0;left:0;width:100%;opacity:0;}
+.glitch-wrap.glitching .g1{color:#ff3333;opacity:0.85;animation:glitch1 0.3s steps(2) forwards;}
+.glitch-wrap.glitching .g2{color:#3333ff;opacity:0.7;animation:glitch2 0.3s steps(2) forwards;}
 
-/* scrollbar */
+@media(max-width:760px){
+  .hero-inner{grid-template-columns:1fr;}
+  .cube-box{display:none;}
+  .ascii-name{font-size:7px;}
+  .topbar-nav{display:none;}
+}
 ::-webkit-scrollbar{width:3px;}
 ::-webkit-scrollbar-track{background:var(--bg);}
 ::-webkit-scrollbar-thumb{background:var(--p3);}
@@ -412,15 +211,31 @@ footer span { color: var(--p2); }
 </head>
 <body>
 
-<!-- Cursor -->
+<!-- ── UI CHROME ── -->
 <div id="cursor"></div>
-
-<!-- CRT effects -->
 <div class="crt-scanlines"></div>
 <div class="crt-vignette"></div>
 <div class="crt-flicker"></div>
+<div id="scroll-bar"></div>
+<div id="scroll-label">00%</div>
+<div id="syslog"></div>
+<button id="sound-btn" title="Toggle sound">♪ SND: ON</button>
 
-<!-- ══════════════ BOOT OVERLAY ══════════════ -->
+<!-- ── CRT POWEROFF ── -->
+<div id="poweroff">
+  <div class="poweroff-line" id="poff-line"></div>
+  <div class="off-txt" id="poff-txt">[ SIGNAL LOST ]</div>
+</div>
+
+<!-- ── KONAMI OVERLAY ── -->
+<div id="konami-overlay">
+  <pre id="konami-art"></pre>
+  <p>// CHEAT CODE ACTIVATED — SECRET UNLOCKED</p>
+  <p style="color:var(--p2);font-size:11px;margin-top:8px;">↑↑↓↓←→←→BA — ty wiesz co robisz 👾</p>
+  <button id="konami-close">[ CLOSE ]</button>
+</div>
+
+<!-- ── BOOT ── -->
 <div id="boot">
   <div class="boot-line dim"  id="b0">BIOS v2.8.3  Copyright (C) 2004  F3qs Systems Inc.</div>
   <div class="boot-line dim"  id="b1">CPU: Intel Pentium 4 @ 2.40GHz  [OK]</div>
@@ -434,23 +249,20 @@ footer span { color: var(--p2); }
   <div class="boot-line"      id="b9">Starting Python runtime... [OK]</div>
   <div class="boot-line"      id="b10">Loading profile data...</div>
   <div class="boot-line bright" id="b11" style="margin-top:16px">Welcome to F3qs.dev terminal</div>
-  <div class="boot-line amber"  id="b12">Type 'help' or scroll to explore. Press any key to continue...</div>
-  <div id="boot-bar-wrap">
-    Loading: [<span id="boot-bar">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>] 100%
-  </div>
+  <div class="boot-line amber"  id="b12">Press any key to skip boot sequence...</div>
+  <div id="boot-bar-wrap">Loading: [<span id="boot-bar">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>] 100%</div>
 </div>
 
-<!-- ══════════════ MAIN PAGE ══════════════ -->
+<!-- ════════════════════ MAIN ════════════════════ -->
 <div id="main">
-
-<!-- Top bar -->
 <div class="topbar">
-  <div class="topbar-left">[ F3qs.dev :: PORTFOLIO OS v1.0 ]</div>
+  <div class="topbar-left">[ F3qs.dev :: PORTFOLIO OS v1.0 ]<span id="uptime-display">UP: 0s</span></div>
   <nav class="topbar-nav">
     <a href="#about">whoami</a>
     <a href="#skills">ls skills</a>
     <a href="#certs">cat certs</a>
     <a href="#projects">git log</a>
+    <a href="#iterm-section">terminal</a>
     <a href="#contact">ping me</a>
   </nav>
   <div class="topbar-right" id="clock"></div>
@@ -461,10 +273,9 @@ footer span { color: var(--p2); }
 <!-- ══ HERO ══ -->
 <section class="hero">
 <div class="hero-inner">
-
-  <!-- LEFT: name + prompts -->
   <div>
-    <pre class="ascii-name"> _   __  ___   ____ ____  _____ ____
+    <div class="glitch-wrap" id="ascii-wrap">
+      <pre class="ascii-name" id="ascii-orig"> _   __  ___   ____ ____  _____ ____
 | | / / / _ \ / ___|  _ \| ____|  _ \
 | |/ / | |_| | |   | |_) |  _| | |_) |
 |   /  |  _  | |___|  __/| |___|  _ &lt;
@@ -475,6 +286,9 @@ footer span { color: var(--p2); }
 | |\/| || || |     \ V /| ' /
 | |  | || || |___   | | | . \
 |_|  |_|___|\____|  |_| |_|\_\</pre>
+      <pre class="ascii-name g1" id="ascii-g1" aria-hidden="true"></pre>
+      <pre class="ascii-name g2" id="ascii-g2" aria-hidden="true"></pre>
+    </div>
 
     <div class="hero-prompt">
       <span class="pr">root@f3qs:~$</span>
@@ -487,7 +301,6 @@ footer span { color: var(--p2); }
       <div><span class="key">STATUS  </span>  <span class="val" style="color:var(--amber)">SEEKING: junior position / internship</span></div>
       <div><span class="key">UPTIME  </span>  <span class="val">21 years</span></div>
     </div>
-
     <div class="hero-prompt">
       <span class="pr">root@f3qs:~$</span>
       <span class="cmd"> python3 --version && git --version</span>
@@ -496,14 +309,12 @@ footer span { color: var(--p2); }
       <div style="color:var(--p)">Python 3.x  :::  <span style="color:var(--amber)">primary language</span></div>
       <div style="color:var(--p)">git version 2.x  :::  <span style="color:var(--amber)">version control active</span></div>
     </div>
-
     <div class="hero-prompt" style="margin-top:24px">
       <span class="pr">root@f3qs:~$</span>
-      <span class="cmd"> <span style="animation:blink 1s step-end infinite; display:inline-block; width:8px; height:13px; background:var(--p); vertical-align:middle; box-shadow:var(--glow2)"></span></span>
+      <span style="display:inline-block;width:8px;height:13px;background:var(--p);vertical-align:middle;box-shadow:var(--glow2);animation:blink 1s step-end infinite;margin-left:6px;"></span>
     </div>
   </div>
 
-  <!-- RIGHT: spinning cube -->
   <div>
     <div class="cube-box">
       <div class="cube-box-title">[ ASCII-3D // RENDER ]</div>
@@ -514,8 +325,7 @@ footer span { color: var(--p2); }
         <span id="cube-fps">0 fps</span>
       </div>
     </div>
-
-    <div style="margin-top:12px; border:1px solid var(--p4); padding:10px 12px; font-size:11px; color:var(--p3); line-height:1.8;">
+    <div style="margin-top:12px;border:1px solid var(--p4);padding:10px 12px;font-size:11px;color:var(--p3);line-height:1.8;">
       <div><span style="color:var(--p2)">CERT  </span> INF.02 <span style="color:var(--p)">✓ PASSED</span></div>
       <div><span style="color:var(--p2)">CERT  </span> INF.03 <span style="color:var(--p)">✓ PASSED</span></div>
       <div><span style="color:var(--p2)">DEGREE</span> Technik Informatyk <span style="color:var(--p)">✓</span></div>
@@ -523,7 +333,6 @@ footer span { color: var(--p2); }
       <div><span style="color:var(--p2)">AVAIL </span> <span style="color:var(--amber)">remote / stacjonarnie</span></div>
     </div>
   </div>
-
 </div>
 </section>
 
@@ -532,34 +341,16 @@ footer span { color: var(--p2); }
   <div class="cmd-prompt reveal">
     <span class="path">root@f3qs:~/bio$</span>
     <span class="sym"> &gt;</span>
-    <span class="command"> cat about.txt</span>
+    <span class="command typewriter" data-text=" cat about.txt"></span>
   </div>
   <div class="cat-output reveal">
-    <div class="file-header">
-      <span>about.txt</span>
-      <span>mode: r--r--r--</span>
-    </div>
+    <div class="file-header"><span>about.txt</span><span>mode: r--r--r--</span></div>
     <div class="cat-body">
-      <div class="cat-row">
-        <span class="cat-lnum">1</span>
-        <span class="cat-text">Cześć. Jestem <strong>Kacper Micyk</strong> — 21-letni technik informatyk z <strong>Olkusza</strong>, znany w sieci jako <strong>F3qs</strong>.</span>
-      </div>
-      <div class="cat-row">
-        <span class="cat-lnum">2</span>
-        <span class="cat-text">Pasjonuję się Pythonem, automatyzacją i budowaniem botów, które robią rzeczy szybciej i mądrzej niż człowiek.</span>
-      </div>
-      <div class="cat-row">
-        <span class="cat-lnum">3</span>
-        <span class="cat-text">Zdałem egzaminy zawodowe <strong>INF.02</strong> i <strong>INF.03</strong>. Mam tytuł Technika Informatyka.</span>
-      </div>
-      <div class="cat-row">
-        <span class="cat-lnum">4</span>
-        <span class="cat-text">Interesuję się: automatyzacją, web scrapingiem, bot developmentem, algorytmami pathfindingu.</span>
-      </div>
-      <div class="cat-row">
-        <span class="cat-lnum">5</span>
-        <span class="cat-text"><strong>Szukam</strong>: pierwszej pracy / praktyk / stażu jako junior Python developer.</span>
-      </div>
+      <div class="cat-row"><span class="cat-lnum">1</span><span class="cat-text">Cześć. Jestem <strong>Kacper Micyk</strong> — 21-letni technik informatyk z <strong>Olkusza</strong>, znany w sieci jako <strong>F3qs</strong>.</span></div>
+      <div class="cat-row"><span class="cat-lnum">2</span><span class="cat-text">Pasjonuję się Pythonem, automatyzacją i budowaniem botów, które robią rzeczy szybciej i mądrzej niż człowiek.</span></div>
+      <div class="cat-row"><span class="cat-lnum">3</span><span class="cat-text">Zdałem egzaminy zawodowe <strong>INF.02</strong> i <strong>INF.03</strong>. Mam tytuł Technika Informatyka.</span></div>
+      <div class="cat-row"><span class="cat-lnum">4</span><span class="cat-text">Interesuję się: automatyzacją, web scrapingiem, bot developmentem, algorytmami pathfindingu.</span></div>
+      <div class="cat-row"><span class="cat-lnum">5</span><span class="cat-text"><strong>Szukam</strong>: pierwszej pracy / praktyk / stażu jako junior Python developer.</span></div>
     </div>
   </div>
 </section>
@@ -569,101 +360,18 @@ footer span { color: var(--p2); }
   <div class="cmd-prompt reveal">
     <span class="path">root@f3qs:~/skills$</span>
     <span class="sym"> &gt;</span>
-    <span class="command"> ls -la --sort=size</span>
+    <span class="command typewriter" data-text=" ls -la --sort=size"></span>
   </div>
-  <div style="color:var(--p3);font-size:11px;margin-bottom:12px;" class="reveal">
-    total 8  drwxr-xr-x  2 f3qs f3qs  &nbsp; &nbsp;drwxr-xr-x  8 f3qs f3qs
-  </div>
+  <div style="color:var(--p3);font-size:11px;margin-bottom:12px;" class="reveal">total 8  drwxr-xr-x  2 f3qs f3qs</div>
   <div class="ls-grid reveal">
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rwxr-xr-x</span>
-          <span class="ls-name">python3</span>
-        </div>
-        <div class="ls-desc">Główny język · scripting · OOP</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="80"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rwxr-xr-x</span>
-          <span class="ls-name">automation/</span>
-        </div>
-        <div class="ls-desc">PyAutoGUI · task bots · scripts</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="75"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rwxr--r--</span>
-          <span class="ls-name">scraping/</span>
-        </div>
-        <div class="ls-desc">Requests · Selenium · BS4</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="70"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rwxr--r--</span>
-          <span class="ls-name">pathfinding</span>
-        </div>
-        <div class="ls-desc">A* · BFS · graph traversal</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="60"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rw-r--r--</span>
-          <span class="ls-name">linux_admin</span>
-        </div>
-        <div class="ls-desc">Bash · systemd · networking</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="65"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rw-r--r--</span>
-          <span class="ls-name">git</span>
-        </div>
-        <div class="ls-desc">Version control · GitHub</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="55"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-rw-r--r--</span>
-          <span class="ls-name">anti_captcha</span>
-        </div>
-        <div class="ls-desc">Captcha solving · bypass</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="60"></div></div>
-      </div>
-    </div>
-
-    <div class="ls-entry">
-      <div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-          <span class="ls-perm">-r--r--r--</span>
-          <span class="ls-name">html_css</span>
-        </div>
-        <div class="ls-desc">Frontend basics · templates</div>
-        <div class="ls-bar"><div class="ls-bar-fill" data-w="45"></div></div>
-      </div>
-    </div>
-
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rwxr-xr-x</span><span class="ls-name">python3</span></div><div class="ls-desc">Główny język · scripting · OOP</div><div class="ls-bar"><div class="ls-bar-fill" data-w="80"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rwxr-xr-x</span><span class="ls-name">automation/</span></div><div class="ls-desc">PyAutoGUI · task bots · scripts</div><div class="ls-bar"><div class="ls-bar-fill" data-w="75"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rwxr--r--</span><span class="ls-name">scraping/</span></div><div class="ls-desc">Requests · Selenium · BS4</div><div class="ls-bar"><div class="ls-bar-fill" data-w="70"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rwxr--r--</span><span class="ls-name">pathfinding</span></div><div class="ls-desc">A* · BFS · graph traversal</div><div class="ls-bar"><div class="ls-bar-fill" data-w="60"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rw-r--r--</span><span class="ls-name">linux_admin</span></div><div class="ls-desc">Bash · systemd · networking</div><div class="ls-bar"><div class="ls-bar-fill" data-w="65"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rw-r--r--</span><span class="ls-name">git</span></div><div class="ls-desc">Version control · GitHub</div><div class="ls-bar"><div class="ls-bar-fill" data-w="55"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-rw-r--r--</span><span class="ls-name">anti_captcha</span></div><div class="ls-desc">Captcha solving · bypass</div><div class="ls-bar"><div class="ls-bar-fill" data-w="60"></div></div></div></div>
+    <div class="ls-entry"><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span class="ls-perm">-r--r--r--</span><span class="ls-name">html_css</span></div><div class="ls-desc">Frontend basics · templates</div><div class="ls-bar"><div class="ls-bar-fill" data-w="45"></div></div></div></div>
   </div>
 </section>
 
@@ -672,41 +380,14 @@ footer span { color: var(--p2); }
   <div class="cmd-prompt reveal">
     <span class="path">root@f3qs:~/docs$</span>
     <span class="sym"> &gt;</span>
-    <span class="command"> cat certificates.txt</span>
+    <span class="command typewriter" data-text=" cat certificates.txt"></span>
   </div>
   <div class="cat-output reveal">
-    <div class="file-header">
-      <span>certificates.txt  |  issued by: OKE (Okręgowa Komisja Egzaminacyjna)</span>
-      <span>3 entries</span>
-    </div>
+    <div class="file-header"><span>certificates.txt  |  issued by: OKE</span><span>3 entries</span></div>
     <div class="cat-body">
-      <div class="cat-row">
-        <span class="cat-lnum">01</span>
-        <span class="cat-badge">[INF.02]</span>
-        <span class="cat-text">
-          <strong>Administracja i eksploatacja systemów komputerowych,</strong><br>
-          urządzeń peryferyjnych i lokalnych sieci komputerowych
-        </span>
-        <span class="cat-ok">✓ PASSED</span>
-      </div>
-      <div class="cat-row">
-        <span class="cat-lnum">02</span>
-        <span class="cat-badge">[INF.03]</span>
-        <span class="cat-text">
-          <strong>Tworzenie i administrowanie stronami i aplikacjami</strong><br>
-          internetowymi oraz bazami danych
-        </span>
-        <span class="cat-ok">✓ PASSED</span>
-      </div>
-      <div class="cat-row">
-        <span class="cat-lnum">03</span>
-        <span class="cat-badge">[T.INF]</span>
-        <span class="cat-text">
-          <strong>Technik Informatyk</strong><br>
-          Tytuł zawodowy — szkoła techniczna
-        </span>
-        <span class="cat-ok">✓ GRANTED</span>
-      </div>
+      <div class="cat-row"><span class="cat-lnum">01</span><span class="cat-badge">[INF.02]</span><span class="cat-text"><strong>Administracja i eksploatacja systemów komputerowych,</strong><br>urządzeń peryferyjnych i lokalnych sieci komputerowych</span><span class="cat-ok">✓ PASSED</span></div>
+      <div class="cat-row"><span class="cat-lnum">02</span><span class="cat-badge">[INF.03]</span><span class="cat-text"><strong>Tworzenie i administrowanie stronami i aplikacjami</strong><br>internetowymi oraz bazami danych</span><span class="cat-ok">✓ PASSED</span></div>
+      <div class="cat-row"><span class="cat-lnum">03</span><span class="cat-badge">[T.INF]</span><span class="cat-text"><strong>Technik Informatyk</strong><br>Tytuł zawodowy — szkoła techniczna</span><span class="cat-ok">✓ GRANTED</span></div>
     </div>
   </div>
 </section>
@@ -716,49 +397,50 @@ footer span { color: var(--p2); }
   <div class="cmd-prompt reveal">
     <span class="path">root@f3qs:~/repos$</span>
     <span class="sym"> &gt;</span>
-    <span class="command"> git log --all --oneline --decorate</span>
+    <span class="command typewriter" data-text=" git log --all --oneline --decorate"></span>
   </div>
   <div class="git-log reveal">
-
     <div class="git-entry">
-      <div class="git-hash-line">
-        <span class="git-hash">a3f91c2</span>
-        <span class="git-branch">(HEAD → main, origin/main)</span>
-        <span class="git-date">2024</span>
-      </div>
+      <div class="git-hash-line"><span class="git-hash">a3f91c2</span><span class="git-branch">(HEAD → main, origin/main)</span><span class="git-date">2024</span></div>
       <div class="git-body">
         <div class="git-title">feat: web-game-bot — zaawansowany bot przegladarkowy</div>
-        <div class="git-desc">Zaawansowany bot do gry przeglądarkowej ze zintegrowanym systemem pathfindingu, anty-captcha oraz humanizacją ruchów myszy. Łączy algorytmy wyszukiwania drogi z technikami omijania zabezpieczeń anty-botowych.</div>
-        <div class="git-tags">
-          <span class="git-tag">pathfinding</span>
-          <span class="git-tag">anti-captcha</span>
-          <span class="git-tag">mouse-humanization</span>
-          <span class="git-tag">selenium</span>
-          <span class="git-tag">browser-automation</span>
-        </div>
+        <div class="git-desc">Zaawansowany bot do gry przeglądarkowej ze zintegrowanym systemem pathfindingu, anty-captcha oraz humanizacją ruchów myszy.</div>
+        <div class="git-tags"><span class="git-tag">pathfinding</span><span class="git-tag">anti-captcha</span><span class="git-tag">mouse-humanization</span><span class="git-tag">selenium</span><span class="git-tag">browser-automation</span></div>
         <a class="git-link" href="https://github.com/F3qs/web-game-bot" target="_blank">&gt; github.com/F3qs/web-game-bot ↗</a>
       </div>
     </div>
-
     <div class="git-entry">
-      <div class="git-hash-line">
-        <span class="git-hash">7d2b883</span>
-        <span class="git-branch">(tag: v1.0)</span>
-        <span class="git-date">2023</span>
-      </div>
+      <div class="git-hash-line"><span class="git-hash">7d2b883</span><span class="git-branch">(tag: v1.0)</span><span class="git-date">2023</span></div>
       <div class="git-body">
         <div class="git-title">init: PythonScript — automatyzacja Minecraft</div>
-        <div class="git-desc">Skrypt automatyzujący rozgrywkę w Minecraft wraz z podstawowymi zabezpieczeniami. Demonstruje umiejętność automatyzacji procesów, obsługi zdarzeń klawiatury i myszy oraz pisania bezpiecznego kodu.</div>
-        <div class="git-tags">
-          <span class="git-tag">automation</span>
-          <span class="git-tag">minecraft</span>
-          <span class="git-tag">pyautogui</span>
-          <span class="git-tag">scripting</span>
-        </div>
+        <div class="git-desc">Skrypt automatyzujący rozgrywkę w Minecraft wraz z podstawowymi zabezpieczeniami. Obsługa zdarzeń klawiatury i myszy.</div>
+        <div class="git-tags"><span class="git-tag">automation</span><span class="git-tag">minecraft</span><span class="git-tag">pyautogui</span><span class="git-tag">scripting</span></div>
         <a class="git-link" href="https://github.com/F3qs/PythonScript" target="_blank">&gt; github.com/F3qs/PythonScript ↗</a>
       </div>
     </div>
+  </div>
+</section>
 
+<!-- ══ INTERACTIVE TERMINAL ══ -->
+<section id="iterm-section" class="section" style="max-width:1040px;margin:0 auto;">
+  <div class="cmd-prompt reveal">
+    <span class="path">root@f3qs:~$</span>
+    <span class="sym"> &gt;</span>
+    <span class="command typewriter" data-text=" bash --login"></span>
+  </div>
+  <div class="reveal" style="color:var(--p2);font-size:11px;margin-bottom:14px;letter-spacing:1px;">
+    // Interaktywny terminal — wpisz <span style="color:var(--amber)">help</span> aby zobaczyć dostępne komendy
+  </div>
+  <div id="iterm-box" class="reveal">
+    <div id="iterm-header"><span>tty0 :: F3qs Portfolio Shell v1.0</span><span id="iterm-status">ready</span></div>
+    <div id="iterm-output">
+      <div class="iterm-line bright">F3qs Portfolio Shell — type 'help' for commands</div>
+      <div class="iterm-line" style="color:var(--p3);">─────────────────────────────────────────────</div>
+    </div>
+    <div id="iterm-input-row">
+      <span id="iterm-prompt">root@f3qs:~$</span>
+      <input id="iterm-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="type a command...">
+    </div>
   </div>
 </section>
 
@@ -767,7 +449,7 @@ footer span { color: var(--p2); }
   <div class="cmd-prompt reveal">
     <span class="path">root@f3qs:~$</span>
     <span class="sym"> &gt;</span>
-    <span class="command"> ping -c 3 kacper.micyk</span>
+    <span class="command typewriter" data-text=" ping -c 3 kacper.micyk"></span>
   </div>
   <div style="color:var(--p2);font-size:12px;margin-bottom:20px;" class="reveal">
     PING kacper.micyk: 56 data bytes<br>
@@ -777,212 +459,611 @@ footer span { color: var(--p2); }
   <div class="contact-grid reveal">
     <a class="contact-entry" href="https://github.com/F3qs" target="_blank">
       <span style="font-size:18px;color:var(--amber)">&#9670;</span>
-      <div>
-        <div class="contact-lbl">GitHub</div>
-        <div class="contact-val">github.com/F3qs</div>
-      </div>
+      <div><div class="contact-lbl">GitHub</div><div class="contact-val">github.com/F3qs</div></div>
     </a>
-    <a class="contact-entry" href="mailto:F3q@wp.pl">
+    <div class="contact-entry" id="email-copy" title="Kliknij aby skopiować">
       <span style="font-size:18px;color:var(--amber)">&#9670;</span>
       <div>
         <div class="contact-lbl">Email</div>
         <div class="contact-val">F3q@wp.pl</div>
+        <div class="copy-confirm" id="copy-confirm"></div>
       </div>
-    </a>
+    </div>
     <div class="contact-entry">
       <span style="font-size:18px;color:var(--amber)">&#9670;</span>
-      <div>
-        <div class="contact-lbl">Lokalizacja</div>
-        <div class="contact-val">Olkusz · Remote OK</div>
-      </div>
+      <div><div class="contact-lbl">Lokalizacja</div><div class="contact-val">Olkusz · Remote OK</div></div>
     </div>
   </div>
 </section>
 
 <footer>
   <span>root@f3qs:~$ <span style="color:var(--p)">exit 0</span></span>
-  <span>© 2025 Kacper Micyk &lt;<span>F3qs</span>&gt;</span>
+  <span>© 2025 Kacper Micyk &lt;<span>F3qs</span>&gt; — <span style="color:var(--p3)">ESC = power off</span></span>
 </footer>
 
-</div><!-- /.term-wrap -->
-</div><!-- /#main -->
+</div></div>
 
 <script>
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// AUDIO ENGINE
+// ════════════════════════════════════════════════════════════
+let soundOn = true;
+let audioCtx = null;
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClick() {
+  if (!soundOn) return;
+  try {
+    const ctx = getCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.setValueAtTime(800 + Math.random()*400, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.04);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    o.start(); o.stop(ctx.currentTime + 0.05);
+  } catch(e){}
+}
+
+function playBeep(freq=440, dur=0.15, vol=0.05) {
+  if (!soundOn) return;
+  try {
+    const ctx = getCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'square';
+    o.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch(e){}
+}
+
+function playPowerOff() {
+  if (!soundOn) return;
+  try {
+    const ctx = getCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.setValueAtTime(400, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.6);
+    g.gain.setValueAtTime(0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    o.start(); o.stop(ctx.currentTime + 0.6);
+  } catch(e){}
+}
+
+document.addEventListener('keydown', playClick);
+document.getElementById('sound-btn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  document.getElementById('sound-btn').textContent = '♪ SND: ' + (soundOn ? 'ON' : 'OFF');
+  playBeep(soundOn ? 880 : 220, 0.1, 0.06);
+});
+
+// ════════════════════════════════════════════════════════════
 // CURSOR
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
 const cur = document.getElementById('cursor');
 document.addEventListener('mousemove', e => {
   cur.style.left = e.clientX + 'px';
   cur.style.top  = e.clientY + 'px';
 });
 
-// ═══════════════════════════════════════════════════
-// CLOCK
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// CLOCK + UPTIME
+// ════════════════════════════════════════════════════════════
+const pageStart = Date.now();
 function updateClock() {
   const d = new Date();
   const pad = n => String(n).padStart(2,'0');
   document.getElementById('clock').textContent =
-    `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ` +
-    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const up = Math.floor((Date.now() - pageStart) / 1000);
+  document.getElementById('uptime-display').textContent = ` UP: ${up}s`;
 }
 setInterval(updateClock, 1000);
 updateClock();
 
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// SCROLL PROGRESS BAR
+// ════════════════════════════════════════════════════════════
+const scrollBar = document.getElementById('scroll-bar');
+const scrollLabel = document.getElementById('scroll-label');
+window.addEventListener('scroll', () => {
+  const pct = Math.round(window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100) || 0;
+  scrollBar.style.width = pct + '%';
+  scrollLabel.textContent = String(pct).padStart(2,'0') + '%';
+  scrollLabel.style.opacity = pct > 2 ? '1' : '0';
+});
+
+// ════════════════════════════════════════════════════════════
+// SYSLOG TOASTS
+// ════════════════════════════════════════════════════════════
+const syslogEl = document.getElementById('syslog');
+const sysMessages = [
+  'kernel: ACPI: IRQ0 used by override.',
+  'sshd[1337]: Accepted publickey for f3qs',
+  'systemd: python3.service: start OK',
+  'kernel: usb 1-1: new device connected',
+  'cron[42]: python3 autobot.py -- OK',
+  'kernel: MEMORY OK — no errors detected',
+  'net: eth0: link up 100Mbps full-duplex',
+  'kernel: CPU0: Temperature 42°C',
+  'syslog: audit trail clean',
+  'git[9812]: push origin main -- OK',
+  'python3: module pathfinder loaded OK',
+  'selenium: browser session started',
+];
+
+function showSyslog(msg) {
+  const el = document.createElement('div');
+  el.className = 'syslog-msg';
+  el.textContent = msg;
+  syslogEl.appendChild(el);
+  requestAnimationFrame(() => { requestAnimationFrame(() => { el.classList.add('show'); }); });
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 400);
+  }, 3500);
+}
+
+function randomSyslog() {
+  showSyslog(sysMessages[Math.floor(Math.random() * sysMessages.length)]);
+  setTimeout(randomSyslog, 5000 + Math.random() * 8000);
+}
+
+// ════════════════════════════════════════════════════════════
 // SPINNING ASCII CUBE
-// ═══════════════════════════════════════════════════
-const CW = 36, CH = 20;
-let ax = 0.4, ay = 0.6, az = 0.1;
+// ════════════════════════════════════════════════════════════
+const CW=36,CH=20;
+let ax=0.4,ay=0.6,az=0.1;
+const verts=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
 
-const verts = [
-  [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
-  [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1]
-];
-
-const edges = [
-  [0,1],[1,2],[2,3],[3,0],   // back face
-  [4,5],[5,6],[6,7],[7,4],   // front face
-  [0,4],[1,5],[2,6],[3,7]    // connecting
-];
-
-// Which char to use per edge based on slope
-function edgeChar(x0,y0,x1,y1) {
-  const dx = Math.abs(x1-x0), dy = Math.abs(y1-y0);
-  if (dy === 0) return '─';
-  if (dx === 0) return '│';
-  const slope = dy/dx;
-  if (slope < 0.5) return '─';
-  if (slope > 2)   return '│';
-  return (x0<x1) === (y0<y1) ? '\\' : '/';
+function edgeChar(x0,y0,x1,y1){
+  const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0);
+  if(dy===0)return'─';if(dx===0)return'│';
+  const s=dy/dx;if(s<0.5)return'─';if(s>2)return'│';
+  return(x0<x1)===(y0<y1)?'\\':'/';
 }
-
-function rot(v, ax, ay, az) {
-  // X rotation
-  let [x,y,z] = v;
-  let y2 = y*Math.cos(ax) - z*Math.sin(ax);
-  let z2 = y*Math.sin(ax) + z*Math.cos(ax);
-  // Y rotation
-  let x3 = x*Math.cos(ay) + z2*Math.sin(ay);
-  let z3 = -x*Math.sin(ay) + z2*Math.cos(ay);
-  // Z rotation
-  let x4 = x3*Math.cos(az) - y2*Math.sin(az);
-  let y4 = x3*Math.sin(az) + y2*Math.cos(az);
-  return [x4, y4, z3];
+function rot(v,ax,ay,az){
+  let[x,y,z]=v;
+  let y2=y*Math.cos(ax)-z*Math.sin(ax),z2=y*Math.sin(ax)+z*Math.cos(ax);
+  let x3=x*Math.cos(ay)+z2*Math.sin(ay),z3=-x*Math.sin(ay)+z2*Math.cos(ay);
+  let x4=x3*Math.cos(az)-y2*Math.sin(az),y4=x3*Math.sin(az)+y2*Math.cos(az);
+  return[x4,y4,z3];
 }
-
-function project([x,y,z]) {
-  const fov = 4.5, dist = 5;
-  const zp = z + dist;
-  return [
-    Math.round(x * fov / zp * (CW/5.5) + CW/2),
-    Math.round(y * fov / zp * (CH/2.8) + CH/2)
-  ];
+function project([x,y,z]){
+  const fov=4.5,dist=5,zp=z+dist;
+  return[Math.round(x*fov/zp*(CW/5.5)+CW/2),Math.round(y*fov/zp*(CH/2.8)+CH/2)];
 }
-
-function line(buf, x0,y0,x1,y1,ch) {
-  let dx=Math.abs(x1-x0), dy=Math.abs(y1-y0);
-  let sx=x0<x1?1:-1, sy=y0<y1?1:-1, err=dx-dy;
-  const ox0=x0, oy0=y0;
+function drawLine(buf,x0,y0,x1,y1,ch){
+  let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx-dy;
   while(true){
-    if(x0>=0&&x0<CW&&y0>=0&&y0<CH) buf[y0][x0]=ch;
+    if(x0>=0&&x0<CW&&y0>=0&&y0<CH)buf[y0][x0]=ch;
     if(x0===x1&&y0===y1)break;
-    let e2=2*err;
-    if(e2>-dy){err-=dy;x0+=sx;}
-    if(e2<dx){err+=dx;y0+=sy;}
+    let e2=2*err;if(e2>-dy){err-=dy;x0+=sx;}if(e2<dx){err+=dx;y0+=sy;}
   }
 }
 
-const cubeOut = document.getElementById('cube-output');
-let lastT = 0, frameCount = 0, fps = 0;
+const cubeOut=document.getElementById('cube-output');
+let lastT=0,frameCount=0;
 
-function renderCube(ts) {
-  ax += 0.012; ay += 0.018; az += 0.007;
-
-  const buf = Array.from({length:CH}, ()=>Array(CW).fill(' '));
-
-  const proj = verts.map(v => project(rot(v, ax, ay, az)));
-
-  edges.forEach(([a,b]) => {
-    const [x0,y0]=proj[a], [x1,y1]=proj[b];
-    const ch = edgeChar(x0,y0,x1,y1);
-    line(buf,x0,y0,x1,y1,ch);
+function renderCube(ts){
+  ax+=0.012;ay+=0.018;az+=0.007;
+  const buf=Array.from({length:CH},()=>Array(CW).fill(' '));
+  const proj=verts.map(v=>project(rot(v,ax,ay,az)));
+  edges.forEach(([a,b])=>{
+    const[x0,y0]=proj[a],[x1,y1]=proj[b];
+    drawLine(buf,x0,y0,x1,y1,edgeChar(x0,y0,x1,y1));
   });
-
-  // Vertices — bright dots
-  proj.forEach(([x,y]) => {
-    if(x>=0&&x<CW&&y>=0&&y<CH) buf[y][x]='◆';
-  });
-
-  cubeOut.textContent = buf.map(r=>r.join('')).join('\n');
-
-  // FPS
+  proj.forEach(([x,y])=>{if(x>=0&&x<CW&&y>=0&&y<CH)buf[y][x]='◆';});
+  cubeOut.textContent=buf.map(r=>r.join('')).join('\n');
   frameCount++;
-  if(ts - lastT > 1000){
-    fps = frameCount;
-    frameCount = 0;
-    lastT = ts;
-    document.getElementById('cube-fps').textContent = fps + ' fps';
+  if(ts-lastT>1000){
+    document.getElementById('cube-fps').textContent=frameCount+' fps';
+    frameCount=0;lastT=ts;
   }
-
   requestAnimationFrame(renderCube);
 }
 
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// GLITCH EFFECT ON ASCII NAME
+// ════════════════════════════════════════════════════════════
+const asciiOrig = document.getElementById('ascii-orig');
+const asciiG1   = document.getElementById('ascii-g1');
+const asciiG2   = document.getElementById('ascii-g2');
+const asciiWrap = document.getElementById('ascii-wrap');
+
+function glitchChars(text) {
+  const glitchSet = '!@#$%^&*<>?/|\\[]{}~`±§';
+  return text.split('').map(c => {
+    if (c === '\n' || c === ' ') return c;
+    return Math.random() < 0.15 ? glitchSet[Math.floor(Math.random()*glitchSet.length)] : c;
+  }).join('');
+}
+
+function triggerGlitch() {
+  const orig = asciiOrig.textContent;
+  asciiG1.textContent = glitchChars(orig);
+  asciiG2.textContent = glitchChars(orig);
+  asciiWrap.classList.add('glitching');
+  playBeep(1200 + Math.random()*800, 0.12, 0.03);
+  setTimeout(() => asciiWrap.classList.remove('glitching'), 320);
+}
+
+function scheduleGlitch() {
+  setTimeout(() => {
+    triggerGlitch();
+    scheduleGlitch();
+  }, 4000 + Math.random() * 8000);
+}
+
+// ════════════════════════════════════════════════════════════
+// TYPEWRITER FOR SECTION COMMANDS
+// ════════════════════════════════════════════════════════════
+const twObs = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const el = entry.target;
+    if (el.dataset.typed) return;
+    el.dataset.typed = '1';
+    const text = el.dataset.text || '';
+    let i = 0;
+    el.style.width = '0';
+    el.style.borderRight = '2px solid var(--p)';
+    const type = () => {
+      if (i <= text.length) {
+        el.textContent = text.slice(0, i);
+        el.style.width = 'auto';
+        i++;
+        playClick();
+        setTimeout(type, 55 + Math.random() * 40);
+      } else {
+        el.classList.add('done');
+        el.style.borderRight = 'none';
+      }
+    };
+    setTimeout(type, 300);
+    twObs.unobserve(el);
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.typewriter').forEach(el => twObs.observe(el));
+
+// ════════════════════════════════════════════════════════════
+// INTERACTIVE TERMINAL
+// ════════════════════════════════════════════════════════════
+const itermOutput = document.getElementById('iterm-output');
+const itermInput  = document.getElementById('iterm-input');
+let cmdHistory = [], histIdx = -1;
+
+const commands = {
+  help: () => [
+    {t:'ok', s:'Available commands:'},
+    {t:'', s:'  whoami      — informacje o mnie'},
+    {t:'', s:'  skills      — lista umiejętności'},
+    {t:'', s:'  certs       — certyfikaty'},
+    {t:'', s:'  projects    — projekty na GitHub'},
+    {t:'', s:'  contact     — dane kontaktowe'},
+    {t:'', s:'  python      — Python w skrócie'},
+    {t:'', s:'  github      — link do GitHub'},
+    {t:'', s:'  status      — status szukania pracy'},
+    {t:'', s:'  ls          — lista plików'},
+    {t:'', s:'  neofetch    — info o systemie'},
+    {t:'', s:'  clear       — wyczyść terminal'},
+    {t:'', s:'  sudo rm -rf / — 😈'},
+  ],
+  whoami: () => [
+    {t:'bright', s:'Kacper Micyk alias F3qs'},
+    {t:'', s:'21 lat · Olkusz · Technik Informatyk'},
+    {t:'', s:'INF.02 ✓  INF.03 ✓'},
+    {t:'ok', s:'Python Developer · looking for first job'},
+  ],
+  skills: () => [
+    {t:'ok', s:'drwxr-xr-x  python3      [████████░░] 80%'},
+    {t:'ok', s:'drwxr-xr-x  automation   [███████░░░] 75%'},
+    {t:'ok', s:'drwxr--r--  scraping     [███████░░░] 70%'},
+    {t:'ok', s:'drwxr--r--  pathfinding  [██████░░░░] 60%'},
+    {t:'ok', s:'drw-r--r--  linux_admin  [██████░░░░] 65%'},
+    {t:'ok', s:'drw-r--r--  git          [█████░░░░░] 55%'},
+    {t:'ok', s:'drw-r--r--  anti_captcha [██████░░░░] 60%'},
+    {t:'ok', s:'dr--r--r--  html_css     [████░░░░░░] 45%'},
+  ],
+  certs: () => [
+    {t:'ok', s:'[INF.02]  Administracja systemów · PASSED ✓'},
+    {t:'ok', s:'[INF.03]  Aplikacje webowe & bazy danych · PASSED ✓'},
+    {t:'ok', s:'[T.INF]   Technik Informatyk · GRANTED ✓'},
+    {t:'', s:'Issued by: Okręgowa Komisja Egzaminacyjna'},
+  ],
+  projects: () => [
+    {t:'bright', s:'a3f91c2  web-game-bot'},
+    {t:'', s:'  Pathfinding · anti-captcha · mouse humanization'},
+    {t:'', s:'  → github.com/F3qs/web-game-bot'},
+    {t:'bright', s:'7d2b883  PythonScript'},
+    {t:'', s:'  Minecraft automation · PyAutoGUI'},
+    {t:'', s:'  → github.com/F3qs/PythonScript'},
+  ],
+  contact: () => [
+    {t:'ok', s:'EMAIL     F3q@wp.pl'},
+    {t:'ok', s:'GITHUB    github.com/F3qs'},
+    {t:'ok', s:'LOCATION  Olkusz · Remote OK'},
+  ],
+  python: () => [
+    {t:'bright', s:'>>> import kacper'},
+    {t:'', s:'>>> kacper.skills'},
+    {t:'ok', s:"['automation', 'bots', 'scraping', 'pathfinding']"},
+    {t:'', s:'>>> kacper.experience'},
+    {t:'ok', s:"'2+ years Python'"},
+    {t:'', s:'>>> kacper.available'},
+    {t:'ok', s:'True'},
+  ],
+  github: () => [
+    {t:'ok', s:'→ https://github.com/F3qs'},
+    {t:'', s:'Repositories: PythonScript · web-game-bot'},
+    {t:'', s:'Primary language: Python'},
+  ],
+  status: () => [
+    {t:'ok', s:'[SEEKING]  Junior Python Developer'},
+    {t:'ok', s:'[SEEKING]  Praktyki / Staż IT'},
+    {t:'', s:'Dostępność: natychmiastowa'},
+    {t:'', s:'Tryb pracy: zdalny / hybrydowy / stacjonarny'},
+  ],
+  ls: () => [
+    {t:'', s:'about.txt   certificates.txt   projects/'},
+    {t:'', s:'skills/     contact.txt        .bashrc'},
+    {t:'', s:'python3*    git*               README.md'},
+  ],
+  neofetch: () => [
+    {t:'bright', s:'       F3qs@portfolio'},
+    {t:'', s:'       ─────────────────'},
+    {t:'', s:'  OS:  Portfolio OS v1.0'},
+    {t:'', s:'  CPU: Python 3.x Engine'},
+    {t:'', s:'  RAM: 2+ years experience'},
+    {t:'', s:'  GPU: ASCII Cube Renderer'},
+    {t:'', s:'  WM:  Retro Terminal'},
+    {t:'ok', s:'  LOC: Olkusz, PL'},
+    {t:'ok', s:'  JOB: AVAILABLE'},
+  ],
+  clear: () => { itermOutput.innerHTML = ''; return []; },
+  'sudo rm -rf /': () => [
+    {t:'err', s:'[sudo] password for f3qs:'},
+    {t:'err', s:'rm: cannot remove `/`: Permission denied'},
+    {t:'ok', s:'nice try 😏'},
+  ],
+};
+
+function itermPrint(lines) {
+  lines.forEach((l, i) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'iterm-line' + (l.t === 'ok' ? '' : l.t === 'bright' ? ' bright' : l.t === 'err' ? ' err' : '');
+      if (l.t === 'ok') div.style.color = 'var(--p)';
+      div.textContent = l.s;
+      itermOutput.appendChild(div);
+      itermOutput.scrollTop = itermOutput.scrollHeight;
+    }, i * 40);
+  });
+}
+
+function itermRun(rawCmd) {
+  const cmd = rawCmd.trim();
+  if (!cmd) return;
+  cmdHistory.unshift(cmd);
+  histIdx = -1;
+
+  const echo = document.createElement('div');
+  echo.className = 'iterm-line cmd-line';
+  echo.textContent = 'root@f3qs:~$ ' + cmd;
+  itermOutput.appendChild(echo);
+
+  playBeep(660, 0.08, 0.04);
+
+  const fn = commands[cmd.toLowerCase()];
+  if (fn) {
+    const result = fn();
+    if (result && result.length) itermPrint(result);
+  } else {
+    const div = document.createElement('div');
+    div.className = 'iterm-line err';
+    div.textContent = `bash: ${cmd}: command not found — try 'help'`;
+    itermOutput.appendChild(div);
+    playBeep(200, 0.1, 0.05);
+  }
+  itermOutput.scrollTop = itermOutput.scrollHeight;
+}
+
+itermInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    itermRun(itermInput.value);
+    itermInput.value = '';
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (histIdx < cmdHistory.length - 1) { histIdx++; itermInput.value = cmdHistory[histIdx]; }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (histIdx > 0) { histIdx--; itermInput.value = cmdHistory[histIdx]; }
+    else { histIdx = -1; itermInput.value = ''; }
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    const partial = itermInput.value.trim();
+    const matches = Object.keys(commands).filter(k => k.startsWith(partial));
+    if (matches.length === 1) { itermInput.value = matches[0]; playBeep(880, 0.06); }
+    else if (matches.length > 1) {
+      itermPrint([{t:'', s: matches.join('  ')}]);
+    }
+  }
+});
+
+// Click on terminal focuses input
+document.getElementById('iterm-box').addEventListener('click', () => itermInput.focus());
+
+// ════════════════════════════════════════════════════════════
+// COPY EMAIL
+// ════════════════════════════════════════════════════════════
+document.getElementById('email-copy').addEventListener('click', () => {
+  navigator.clipboard.writeText('F3q@wp.pl').then(() => {
+    const el = document.getElementById('copy-confirm');
+    el.textContent = '[COPIED TO CLIPBOARD]';
+    playBeep(880, 0.1, 0.05);
+    setTimeout(() => { el.textContent = ''; }, 2500);
+  });
+});
+
+// ════════════════════════════════════════════════════════════
+// CRT POWER OFF — ESC
+// ════════════════════════════════════════════════════════════
+const poff = document.getElementById('poweroff');
+const poffLine = document.getElementById('poff-line');
+const poffTxt = document.getElementById('poff-txt');
+let poweredOff = false;
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('boot').style.pointerEvents === 'none' ||
+        document.getElementById('boot').classList.contains('hidden')) {
+
+      if (!poweredOff) {
+        poweredOff = true;
+        playPowerOff();
+        poff.style.opacity = '1';
+        poff.classList.add('active');
+        // Line squish
+        poffLine.style.transition = 'transform 0.15s ease, width 0.6s ease 0.15s';
+        poffLine.style.transform = 'scaleX(1)';
+        setTimeout(() => {
+          poffLine.style.width = '0';
+          poffLine.style.transform = 'scaleX(0)';
+        }, 150);
+        setTimeout(() => {
+          poffTxt.style.opacity = '1';
+          poffTxt.style.transition = 'opacity 0.3s';
+        }, 400);
+        // Turn back on after 2s
+        setTimeout(() => {
+          poffTxt.style.opacity = '0';
+          poff.style.opacity = '0';
+          poff.classList.remove('active');
+          poffLine.style.width = '100%';
+          poffLine.style.transform = 'scaleX(0)';
+          poweredOff = false;
+          playBeep(300, 0.3, 0.08);
+        }, 2200);
+      }
+    }
+  }
+});
+
+// ════════════════════════════════════════════════════════════
+// KONAMI CODE
+// ════════════════════════════════════════════════════════════
+const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let konamiIdx = 0;
+
+document.addEventListener('keydown', e => {
+  if (e.key === KONAMI[konamiIdx]) {
+    konamiIdx++;
+    playBeep(440 + konamiIdx*80, 0.07, 0.04);
+    if (konamiIdx === KONAMI.length) {
+      konamiIdx = 0;
+      showKonami();
+    }
+  } else {
+    konamiIdx = 0;
+  }
+});
+
+const konamiArt = `
+██╗  ██╗ █████╗  ██████╗██╗  ██╗███████╗██████╗ ██╗
+██║  ██║██╔══██╗██╔════╝██║ ██╔╝██╔════╝██╔══██╗██║
+███████║███████║██║     █████╔╝ █████╗  ██████╔╝██║
+██╔══██║██╔══██║██║     ██╔═██╗ ██╔══╝  ██╔══██╗╚═╝
+██║  ██║██║  ██║╚██████╗██║  ██╗███████╗██║  ██║██╗
+╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝
+
+    Znalazłeś sekret. Jesteś jednym z nielicznych.
+    
+    F3qs · Python · Automation · Bots · Pathfinding
+    
+    "The best way to predict the future is to code it."`;
+
+function showKonami() {
+  document.getElementById('konami-art').textContent = konamiArt;
+  document.getElementById('konami-overlay').classList.add('show');
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => playBeep(440*(i+1), 0.15, 0.06), i*120);
+  }
+}
+
+document.getElementById('konami-close').addEventListener('click', () => {
+  document.getElementById('konami-overlay').classList.remove('show');
+  playBeep(220, 0.1, 0.05);
+});
+
+// ════════════════════════════════════════════════════════════
 // BOOT SEQUENCE
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
 const bootLines = Array.from({length:13},(_,i)=>document.getElementById('b'+i));
 const bootBarWrap = document.getElementById('boot-bar-wrap');
 const bootBar = document.getElementById('boot-bar');
 const boot = document.getElementById('boot');
 const mainEl = document.getElementById('main');
 
-let bi = 0;
-function showNextLine() {
-  if(bi < bootLines.length) {
+let bi=0;
+function showNextLine(){
+  if(bi<bootLines.length){
     bootLines[bi].classList.add('show');
+    playBeep(600+Math.random()*200, 0.06, 0.03);
     bi++;
-    setTimeout(showNextLine, bi < 6 ? 160 : 220);
+    setTimeout(showNextLine, bi<6?160:220);
   } else {
-    // Start loading bar
-    bootBarWrap.style.opacity = '1';
-    bootBar.style.width = '400px';
-    setTimeout(() => {
+    bootBarWrap.style.opacity='1';
+    bootBar.style.width='400px';
+    setTimeout(()=>{
       boot.classList.add('hidden');
       mainEl.classList.add('show');
       requestAnimationFrame(renderCube);
-    }, 1800);
+      scheduleGlitch();
+      setTimeout(randomSyslog, 3000);
+      playBeep(880, 0.2, 0.06);
+    },1800);
   }
 }
 
-// Skip boot on any key/click
-function skipBoot() {
+function skipBoot(){
   boot.classList.add('hidden');
   mainEl.classList.add('show');
   requestAnimationFrame(renderCube);
+  scheduleGlitch();
+  setTimeout(randomSyslog, 2000);
 }
 document.addEventListener('keydown', skipBoot, {once:true});
 boot.addEventListener('click', skipBoot, {once:true});
-
 setTimeout(showNextLine, 400);
 
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
 // SCROLL REVEALS
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
 const revs = document.querySelectorAll('.reveal');
-const obs = new IntersectionObserver(entries => {
-  entries.forEach((e,i) => {
-    if(e.isIntersecting) setTimeout(()=>e.target.classList.add('show'), i*80);
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting) setTimeout(()=>e.target.classList.add('show'),i*80);
   });
 },{threshold:0.08});
 revs.forEach(r=>obs.observe(r));
 
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
 // SKILL BARS
-// ═══════════════════════════════════════════════════
-const bars = document.querySelectorAll('.ls-bar-fill');
-const bobs = new IntersectionObserver(entries=>{
+// ════════════════════════════════════════════════════════════
+const bars=document.querySelectorAll('.ls-bar-fill');
+const bobs=new IntersectionObserver(entries=>{
   entries.forEach(e=>{
     if(e.isIntersecting){
       setTimeout(()=>{e.target.style.width=e.target.dataset.w+'%';},300);
@@ -992,18 +1073,18 @@ const bobs = new IntersectionObserver(entries=>{
 },{threshold:0.3});
 bars.forEach(b=>bobs.observe(b));
 
-// ═══════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
 // NAV ACTIVE
-// ═══════════════════════════════════════════════════
-const secs = document.querySelectorAll('section[id]');
-const links = document.querySelectorAll('.topbar-nav a');
+// ════════════════════════════════════════════════════════════
+const secs=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('.topbar-nav a');
 window.addEventListener('scroll',()=>{
-  let cur='';
-  secs.forEach(s=>{if(window.scrollY>=s.offsetTop-100)cur=s.id;});
-  links.forEach(a=>{
-    const active = a.getAttribute('href')==='#'+cur;
-    a.style.color = active ? 'var(--amber)' : '';
-    a.style.textShadow = active ? '0 0 8px rgba(255,204,0,0.5)' : '';
+  let c='';
+  secs.forEach(s=>{if(window.scrollY>=s.offsetTop-100)c=s.id;});
+  navLinks.forEach(a=>{
+    const active=a.getAttribute('href')==='#'+c;
+    a.style.color=active?'var(--amber)':'';
+    a.style.textShadow=active?'0 0 8px rgba(255,204,0,0.5)':'';
   });
 });
 </script>
